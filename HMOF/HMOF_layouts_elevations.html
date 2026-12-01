@@ -1,0 +1,251 @@
+<title>Home Office HMOF</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design-studio drawing sheet for a client and the team
+   IDEA an architect's A3 sheet: plans and elevations drawn in true mm, numbered tags, keyed schedules
+   PICTURE the recommended plan drawn large, with the two alternates beside, then four wall elevations
+   COLOUR white, black linework, concrete #d8d8d4 for joinery, safety yellow on the recommended option
+   TYPE Hanken Grotesk 500 for titles and text
+   LAYOUT laptop: title row, then Option A large left with its key on the right; alternates in two columns; elevations two up. Phone: everything stacks, drawings scroll sideways */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#ecebe7);--mute:light-dark(#5d5d58,#a9a8a2);--line:light-dark(#111,#e6e5e0);--wall:light-dark(#2b2b2a,#cfcfca);--join:light-dark(#d8d8d4,#3b3b38);--loose:light-dark(#f1f1ee,#2a2a28);--hi:#ffe600;--hiInk:#111;--clear:light-dark(#9a9a94,#77766f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:500;font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+h2{font-weight:500;font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 6px}
+h3{font-weight:600;font-size:17px;margin:0 0 4px}
+p{margin:0 0 10px;max-width:68ch}
+.lede{font-size:17px;color:var(--mute)}
+.head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:18px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:14px}
+.facts b{display:block;font-size:24px;font-weight:500;white-space:nowrap}
+.facts span{font-size:13px;color:var(--mute)}
+.sheet{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;margin-top:26px}
+.alts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.elev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 32px}
+.scroll{overflow-x:auto}
+.scroll svg{display:block;width:100%;min-width:480px;height:auto}
+.tag{display:inline-block;background:var(--hi);color:var(--hiInk);font-weight:600;font-size:13px;padding:1px 8px;margin-left:8px;vertical-align:middle}
+ol.key{margin:8px 0 0;padding:0;list-style:none;font-size:15px}
+ol.key li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;padding:5px 0;border-top:1px solid color-mix(in srgb,var(--line) 18%,transparent)}
+ol.key li i{font-style:normal;font-weight:600;font-size:13px;width:22px;height:22px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center}
+.why{margin-top:14px;padding:12px 14px;background:var(--join)}
+.why p{margin:0;font-size:15px}
+.note{font-size:14px;color:var(--mute)}
+figure{margin:0}
+figcaption{margin-top:6px}
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif;fill:var(--ink)}
+.hr{border-top:1px solid var(--line);margin:0}
+@media(max-width:860px){.head,.sheet,.alts,.elev{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band"><div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Home office HMOF: three layouts and wall elevations</h1>
+      <p class="lede">I recommend Option A. The desk faces the door, and the storage wall behind you is the backdrop on video calls. The niche holds the printer and files.</p>
+    </div>
+    <div class="facts">
+      <div><b>3120 × 3505</b><span>main room, mm</span></div>
+      <div><b>960 × 1625</b><span>side niche, mm</span></div>
+      <div><b>≈12.5 m²</b><span>floor area with niche</span></div>
+    </div>
+  </div>
+
+  <div class="sheet">
+    <figure>
+      <div class="scroll"><svg id="pA"></svg></div>
+      <figcaption><h2>Option A: desk faces the door <span class="tag">Recommended</span></h2></figcaption>
+    </figure>
+    <div>
+      <h3>Key</h3>
+      <ol class="key" id="kA"></ol>
+      <div class="why"><p>Sitting at the desk, you can see the door and the whole room. There's 850 mm of chair space behind the desk and 950 mm of walkway behind the visitor chairs. The door swing stays clear. All the clutter goes behind shutters, in the niche unit or the lofts.</p></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <hr class="hr">
+  <div class="alts" style="margin-top:26px">
+    <figure>
+      <div class="scroll"><svg id="pB"></svg></div>
+      <figcaption><h2>Option B: two people</h2><p class="note">A full-length desk along Wall A seats two side by side. The niche takes a sofa-bed for guests, with a small meeting table in the middle. Downside: you sit with your back to the door, and the wall behind you on calls is bare.</p><ol class="key" id="kB"></ol></figcaption>
+    </figure>
+    <figure>
+      <div class="scroll"><svg id="pC"></svg></div>
+      <figcaption><h2>Option C: office with a meeting table</h2><p class="note">An L-desk on Wall D, a Ø1000 table for three, and a coffee and files counter in the niche. It suits client meetings, but less is hidden away and the desk sits side-on to the door.</p><ol class="key" id="kC"></ol></figcaption>
+    </figure>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <hr class="hr">
+  <div style="margin:26px 0 18px">
+    <h2>Option A: wall elevations</h2>
+    <p class="note">Floor to slab assumed at 2850, false ceiling at 2700. Joinery is shaded, loose furniture isn't drawn. All sizes are in mm and are for design intent; confirm them on site before shop drawings.</p>
+  </div>
+  <div class="elev">
+    <figure><div class="scroll"><svg id="eA"></svg></div><figcaption><h3>Wall A: storage wall (north, behind desk)</h3><ol class="key" id="keA"></ol></figcaption></figure>
+    <figure><div class="scroll"><svg id="eB"></svg></div><figcaption><h3>Wall B: pinboard and niche (east)</h3><ol class="key" id="keB"></ol></figcaption></figure>
+    <figure><div class="scroll"><svg id="eC"></svg></div><figcaption><h3>Wall C: door wall (south)</h3><ol class="key" id="keC"></ol></figcaption></figure>
+    <figure><div class="scroll"><svg id="eD"></svg></div><figcaption><h3>Wall D: bookshelf (west)</h3><ol class="key" id="keD"></ol></figcaption></figure>
+  </div>
+  <p class="note" style="margin-top:22px">Assumptions to check: there's no window shown on your plan. If Wall A or Wall D has one, the shelves and lofts get cut around it. Electrical points shown: desk floor box, sockets at 300 and 1050, switches at 1200 beside the door, AC on Wall C.</p>
+</div></div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const room='0,0 3120,0 3120,1880 4080,1880 4080,3505 0,3505';
+const T=230;
+function tagC(x,y,n){return `<circle cx="${x}" cy="${y}" r="95" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2" vector-effect="non-scaling-stroke"/><text x="${x}" y="${y+32}" font-size="95" font-weight="600" text-anchor="middle">${n}</text>`}
+function dimH(x1,x2,y,lab,up){const t=up?-40:110;return `<g stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line x1="${x1}" y1="${y-60}" x2="${x1}" y2="${y+60}"/><line x1="${x2}" y1="${y-60}" x2="${x2}" y2="${y+60}"/><line x1="${x1-30}" y1="${y+30}" x2="${x1+30}" y2="${y-30}"/><line x1="${x2-30}" y1="${y+30}" x2="${x2+30}" y2="${y-30}"/></g><text x="${(x1+x2)/2}" y="${y+t}" font-size="85" text-anchor="middle">${lab??Math.round(x2-x1)}</text>`}
+function dimV(y1,y2,x,lab,left){return `<g stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"><line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}"/><line x1="${x-60}" y1="${y1}" x2="${x+60}" y2="${y1}"/><line x1="${x-60}" y1="${y2}" x2="${x+60}" y2="${y2}"/><line x1="${x-30}" y1="${y1+30}" x2="${x+30}" y2="${y1-30}"/><line x1="${x-30}" y1="${y2+30}" x2="${x+30}" y2="${y2-30}"/></g><text x="${left?x-90:x+90}" y="${(y1+y2)/2+30}" font-size="85" text-anchor="${left?'end':'start'}">${lab??Math.round(Math.abs(y2-y1))}</text>`}
+const st='stroke="var(--line)" stroke-width="1.2" vector-effect="non-scaling-stroke"';
+
+function plan(id,items,keyId,hi){
+  const s=document.getElementById(id);
+  s.setAttribute('viewBox','-1000 -650 5900 4850');
+  let g='';
+  // walls as thick outline + columns
+  g+=`<polygon points="${room}" fill="${hi?'color-mix(in srgb,var(--hi) 10%,var(--bg))':'var(--bg)'}" stroke="var(--wall)" stroke-width="${T*2}" stroke-linejoin="miter" paint-order="stroke"/>`;
+  g+=`<polygon points="${room}" fill="${hi?'color-mix(in srgb,var(--hi) 10%,var(--bg))':'var(--bg)'}"/>`;
+  [[-T,-T,500,T+0],[2880,-T,470,T],[2860,3505,600,T]].forEach(c=>g+=`<rect x="${c[0]}" y="${c[1]}" width="${c[2]}" height="${c[3]}" fill="var(--mute)"/>`);
+  // door opening + swing
+  g+=`<rect x="0" y="3500" width="900" height="${T+10}" fill="var(--bg)"/>`;
+  g+=`<line x1="0" y1="3505" x2="0" y2="2605" ${st}/><path d="M0 2605 A900 900 0 0 1 900 3505" fill="none" stroke="var(--clear)" stroke-dasharray="40 30" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  // items
+  const key=[];let n=0;
+  items.forEach(it=>{
+    if(it.k==='clear'){g+=`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="none" stroke="var(--clear)" stroke-dasharray="50 35" stroke-width="1" vector-effect="non-scaling-stroke"/>`;return}
+    if(it.k==='chair'){g+=`<rect x="${it.x}" y="${it.y}" width="${it.w||550}" height="${it.h||550}" rx="110" fill="var(--loose)" ${st}/>`;return}
+    if(it.k==='round'){g+=`<circle cx="${it.cx}" cy="${it.cy}" r="${it.r}" fill="var(--loose)" ${st}/>`;}
+    else if(it.k==='line'){g+=`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="var(--ink)"/>`;}
+    else{const f=it.k==='fix'?'var(--join)':'var(--loose)';g+=`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${f}" ${st}/>`;
+      if(it.k==='fix'&&!it.nohatch){g+=`<line x1="${it.x}" y1="${it.y}" x2="${it.x+it.w}" y2="${it.y+it.h}" stroke="var(--line)" stroke-width=".6" vector-effect="non-scaling-stroke" opacity=".5"/>`}}
+    if(it.t){n++;const tx=it.tx??(it.k==='round'?it.cx:it.x+it.w/2),ty=it.ty??(it.k==='round'?it.cy:it.y+it.h/2);g+=tagC(tx,ty,n);key.push(it.t)}
+  });
+  // dims
+  g+=dimH(0,3120,-480,'3120');g+=dimH(0,4080,3505+T+260,'4080');g+=dimV(0,3505,-480,'3505',1);g+=dimV(1880,3505,4080+T+200,'1625');g+=dimH(3120,4080,1880-T-200,'960');
+  g+=`<text x="40" y="3330" font-size="80" fill="var(--mute)" style="fill:var(--mute)">door</text>`;
+  s.innerHTML=g;
+  document.getElementById(keyId).innerHTML=key.map((t,i)=>`<li><i>${i+1}</i><span>${esc(t)}</span></li>`).join('');
+}
+
+const door={k:'clear',x:0,y:2605,w:900,h:900};
+plan('pA',[
+  {k:'fix',x:0,y:0,w:3120,h:400,t:'Storage wall, 400 deep, full height: shutters below, lit open shelves in the middle (call backdrop), lofts above. Wall A',ty:200},
+  {k:'fix',x:0,y:500,w:350,h:1900,t:'Bookshelf, 350 deep × 1900 long, closed below 700. Wall D'},
+  {k:'loose',x:1000,y:1250,w:1700,h:750,t:'Desk 1700 × 750, floor box below, cable tray under the top'},
+  {k:'chair',x:1575,y:650},
+  {k:'chair',x:1175,y:2080},{k:'chair',x:1975,y:2080},
+  {k:'loose',x:1625,y:2120,w:1,h:1,t:'Two visitor chairs, 950 walkway behind them',tx:1850,ty:2355},
+  {k:'line',x:3095,y:350,w:25,h:1250,t:'Pinboard 1250 wide with a ledge shelf. Wall B'},
+  {k:'fix',x:3480,y:1880,w:600,h:1625,t:'Niche tall unit, 600 deep: printer pull-out, file drawers, shelves, loft'},
+  {k:'loose',x:3150,y:2450,w:300,h:400,t:'Shredder / bin, tucked under the niche'},
+  door
+],'kA',true);
+
+plan('pB',[
+  {k:'loose',x:0,y:0,w:3120,h:650,t:'Desk run 3120 × 650 for two, with two shelves above at 1500 and 1850'},
+  {k:'chair',x:600,y:760},{k:'chair',x:1950,y:760},
+  {k:'fix',x:0,y:1450,w:450,h:1050,t:'Tall storage, 450 deep. Wall D'},
+  {k:'loose',x:3170,y:1950,w:860,h:1500,t:'Sofa-bed 860 × 1500 in the niche'},
+  {k:'round',cx:2050,cy:2400,r:400,t:'Round table Ø800'},
+  {k:'chair',x:1400,y:2150,w:450,h:450},{k:'chair',x:2450,y:2150,w:450,h:450},
+  door
+],'kB');
+
+plan('pC',[
+  {k:'loose',x:0,y:300,w:700,h:2000,t:'L-desk: 2000 × 700 along Wall D'},
+  {k:'loose',x:700,y:300,w:900,h:600,t:'Desk return 900 × 600'},
+  {k:'chair',x:850,y:1150},
+  {k:'fix',x:1750,y:0,w:1370,h:450,t:'Low credenza 450 deep + floating shelves. Wall A'},
+  {k:'round',cx:2150,cy:2450,r:500,t:'Meeting table Ø1000 with three chairs'},
+  {k:'chair',x:1875,y:1450,w:500,h:500},{k:'chair',x:1250,y:2450,w:500,h:500},{k:'chair',x:2550,y:2700,w:500,h:500},
+  {k:'fix',x:3480,y:1880,w:600,h:1625,t:'Coffee and files counter in the niche, with a tall unit above'},
+  door
+],'kC');
+
+// elevations
+const H=2850,FC=2700;
+function elev(id,L,parts,keyId,extra){
+  const s=document.getElementById(id);
+  s.setAttribute('viewBox',`-500 -350 ${L+1150} ${H+900}`);
+  let g='';const y=v=>H-v; // mm from floor -> svg y
+  g+=`<rect x="0" y="0" width="${L}" height="${H}" fill="var(--bg)"/>`;
+  g+=`<line x1="-200" y1="${y(0)}" x2="${L+200}" y2="${y(0)}" stroke="var(--line)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;
+  g+=`<line x1="-200" y1="${y(H)}" x2="${L+200}" y2="${y(H)}" stroke="var(--line)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;
+  g+=`<line x1="0" y1="${y(FC)}" x2="${L}" y2="${y(FC)}" stroke="var(--clear)" stroke-dasharray="50 35" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  g+=`<line x1="0" y1="0" x2="0" y2="${H}" ${st}/><line x1="${L}" y1="0" x2="${L}" y2="${H}" ${st}/>`;
+  const key=[];let n=0;
+  parts.forEach(p=>{
+    const fill=p.f==='open'?'var(--bg)':p.f==='lit'?'color-mix(in srgb,var(--hi) 35%,var(--bg))':p.f==='void'?'var(--bg)':p.f==='dark'?'var(--mute)':'var(--join)';
+    g+=`<rect x="${p.x}" y="${y(p.z+p.h)}" width="${p.w}" height="${p.h}" fill="${fill}" ${st} ${p.dash?'stroke-dasharray="40 30"':''}/>`;
+    if(p.div){for(let i=1;i<p.div;i++){const xx=p.x+p.w*i/p.div;g+=`<line x1="${xx}" y1="${y(p.z+p.h)}" x2="${xx}" y2="${y(p.z)}" ${st}/>`}}
+    if(p.sh){p.sh.forEach(z=>g+=`<line x1="${p.x}" y1="${y(z)}" x2="${p.x+p.w}" y2="${y(z)}" stroke="var(--line)" stroke-width="2" vector-effect="non-scaling-stroke"/>`)}
+    if(p.flute){for(let xx=p.x+40;xx<p.x+p.w;xx+=40)g+=`<line x1="${xx}" y1="${y(p.z+p.h)}" x2="${xx}" y2="${y(p.z)}" stroke="var(--line)" stroke-width=".5" vector-effect="non-scaling-stroke" opacity=".45"/>`}
+    if(p.swing){g+=`<polyline points="${p.x},${y(p.z)} ${p.x+p.w},${y(p.z+p.h/2)} ${p.x},${y(p.z+p.h)}" fill="none" stroke="var(--clear)" stroke-dasharray="40 30" stroke-width="1" vector-effect="non-scaling-stroke"/>`}
+    if(p.t){n++;g+=tagC(p.tx??p.x+p.w/2,y(p.tz??p.z+p.h/2),n);key.push(p.t)}
+  });
+  if(extra)g+=extra(y);
+  // dims: overall + chain
+  const xs=[...new Set([0,L,...parts.filter(p=>p.cx).flatMap(p=>[p.x,p.x+p.w])])].sort((a,b)=>a-b);
+  for(let i=0;i<xs.length-1;i++)g+=dimH(xs[i],xs[i+1],H+220);
+  g+=dimH(0,L,H+500);
+  const zs=[...new Set([0,H,FC,...parts.filter(p=>p.cz).flatMap(p=>[p.z,p.z+p.h])])].sort((a,b)=>a-b);
+  for(let i=0;i<zs.length-1;i++)g+=dimV(y(zs[i+1]),y(zs[i]),L+220);
+  g+=`<text x="${-180}" y="${y(FC)-30}" font-size="75" text-anchor="end" style="fill:var(--mute)">FC</text>`;
+  s.innerHTML=g;
+  document.getElementById(keyId).innerHTML=key.map((t,i)=>`<li><i>${i+1}</i><span>${esc(t)}</span></li>`).join('');
+}
+
+// Wall A: 3120 storage wall
+elev('eA',3120,[
+  {x:0,z:0,w:3120,h:150,f:'dark',cz:1},
+  {x:0,z:150,w:3120,h:700,div:4,cz:1,cx:1,t:'Base shutters, 4 × 780, push-to-open, 400 deep'},
+  {x:0,z:850,w:780,h:1250,f:'open',sh:[1270,1690],cx:1,cz:1,t:'Open bays with 2 shelves, 25 thick, 400 deep'},
+  {x:780,z:850,w:1560,h:1250,f:'lit',flute:1,cx:1,t:'Call backdrop: fluted panel with LED strip at the top, 1 floating shelf at 1450',tz:1700},
+  {x:780,z:1430,w:1560,h:40,f:'dark'},
+  {x:2340,z:850,w:780,h:1250,f:'open',sh:[1270,1690]},
+  {x:0,z:2100,w:3120,h:600,div:4,cz:1,t:'Lofts 4 × 780 up to the false ceiling'},
+],'keA');
+
+// Wall B: looking east; left = north. main wall 0-1880, niche 1880-3505
+elev('eB',3505,[
+  {x:350,z:850,w:1250,h:1150,f:'loose',cx:1,cz:1,t:'Fabric pinboard 1250 × 1150, 12 thick, on 18 ply',tz:1500},
+  {x:350,z:850,w:1250,h:40,f:'dark',t:'Ledge shelf 100 deep, oak',tz:870,tx:1450},
+  {x:1880,z:0,w:1625,h:150,f:'dark'},
+  {x:1880,z:150,w:1625,h:600,div:2,cx:1,cz:1,t:'Niche unit: file drawers 2 × 812'},
+  {x:1880,z:750,w:1625,h:300,f:'open',cz:1,t:'Printer pull-out tray, 300 high'},
+  {x:1880,z:1050,w:1625,h:1050,f:'open',sh:[1400,1750],cz:1,t:'Open shelves: binders and stationery'},
+  {x:1880,z:2100,w:1625,h:600,div:2,t:'Loft shutters'},
+],'keB',y=>`<line x1="1880" y1="${y(0)}" x2="1880" y2="${y(H)}" stroke="var(--line)" stroke-width="2.4" vector-effect="non-scaling-stroke"/><text x="1900" y="${y(H)+120}" font-size="70" style="fill:var(--mute)">niche (set back 960)</text>`);
+
+// Wall C: looking south; left = east. elev x = 4080 - planx
+elev('eC',4080,[
+  {x:0,z:0,w:600,h:2700,cx:1,t:'Niche tall unit seen end-on, 600 deep',tz:1350},
+  {x:3180,z:0,w:900,h:2100,f:'void',swing:1,cx:1,cz:1,t:'Door 900 × 2100, flush, opens inward'},
+  {x:1400,z:1050,w:1200,h:850,f:'loose',cx:1,cz:1,t:'Framed artwork 1200 × 850, centred at 1475'},
+  {x:1450,z:2250,w:1000,h:300,f:'loose',t:'Split AC indoor unit, about 1000 × 300'},
+  {x:2930,z:1100,w:150,h:150,f:'dark',t:'Light switches at 1200, by the door latch',tz:1400}
+],'keC');
+
+// Wall D: looking west; left = south. elev x = 3505 - plany
+elev('eD',3505,[
+  {x:400,z:1100,w:150,h:150,f:'dark',t:'Switches and a socket at 1200, inside the door'},
+  {x:1105,z:0,w:1900,h:100,f:'dark',cx:1},
+  {x:1105,z:100,w:1900,h:600,div:2,cz:1,t:'Bookshelf base: 2 shutters, 350 deep'},
+  {x:1105,z:700,w:1900,h:1700,f:'open',sh:[1120,1540,1960],div:2,cz:1,t:'Open shelves at 420 c/c, 30 oak shelves'},
+  {x:1105,z:2400,w:1900,h:300,div:2,t:'Top cupboard up to the false ceiling'},
+  {x:3105,z:0,w:400,h:2700,cx:1,t:'Wall A storage seen end-on'},
+],'keD');
+}
+</script>
