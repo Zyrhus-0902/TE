@@ -60,6 +60,10 @@ main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;p
 .span{grid-column:1/-1}
 .prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .prow>h2{margin-right:6px}
+.pv{background:#0f1217;border:1px solid var(--line);border-radius:10px;padding:8px}
+.pvbtn{min-width:132px;font:700 15px "Chakra Petch";border:2px solid var(--syn);color:var(--syn);background:transparent}
+.pvbtn[aria-pressed=true]{background:var(--syn);color:#04141c;box-shadow:0 0 16px #19c3ff66}
+.pvl{font-size:13px;color:var(--mute)}.pvh{font-size:13px;color:var(--mute);flex:1 1 220px}
 .screen{flex:1 1 240px;display:flex;align-items:center;gap:6px;background:#05070a;border:1px solid #2c313b;border-radius:10px;padding:4px;box-shadow:inset 0 2px 6px #000c}
 .screen button{min-width:44px;background:#151922}
 .screen select{flex:1;border:0;background:transparent;font:700 19px "Chakra Petch";color:var(--syn);text-shadow:0 0 10px #19c3ff55}
@@ -161,6 +165,12 @@ body:has(#mode.syn) .wk.top{background:linear-gradient(#0c3242,var(--syn));borde
   <div class="prow">
    <input type="text" id="pname" placeholder="Preset name" aria-label="Preset name" style="flex:1 1 160px">
    <button id="save">Save</button><button id="del">Delete</button><button id="exp">Export</button><button id="impBtn">Import</button><input type="file" id="imp" accept=".json,application/json" hidden>
+  </div>
+  <div class="prow pv">
+   <button id="pvBtn" class="pvbtn" aria-pressed="false">▶ Preview</button>
+   <label for="pvSel" class="pvl">Phrase</label><select id="pvSel">
+    <option value="note">Long note</option><option value="chords">Chord progression</option><option value="stabs">Off-beat stabs</option><option value="melody">Melody</option><option value="bass">Bass line</option><option value="arp">Held chord (for the arp)</option></select>
+   <span class="pvh" id="pvHint">Loops at the BPM above while you move the sliders. Space bar starts and stops it.</span>
   </div>
   <div class="rack" id="rack"></div>
  </section>
@@ -379,6 +389,29 @@ function arpTick(){if(!ac||!arpRun||!P.arpOn)return;const look=ac.currentTime+.1
   arpStep++;arpNext+=dur*(arpStep%2?1+P.arpSwing:1-P.arpSwing)}}
 setInterval(arpTick,20);
 
+/* ================= preview phrases ================= */
+// Phrases are in MPK key numbers (white keys of C = A natural minor), so Key map and Chord settings apply as if you played them.
+const PV={
+ note:c=>({L:8,ev:[[0,6,[57]]]}),
+ chords:c=>({L:16,ev:(c?[[57],[53],[48],[55]]:[[57,60,64],[57,60,65],[55,60,64],[55,59,62]]).map((n,i)=>[i*4,3.6,n])}),
+ stabs:c=>{const ch=c?[[57],[53],[48],[55]]:[[57,60,64],[57,60,65],[55,60,64],[55,59,62]],ev=[];ch.forEach((n,b)=>{for(let k=0;k<4;k++)ev.push([b*4+k+.5,.25,n])});return{L:16,ev}},
+ melody:c=>{const m=[[0,69,.5],[.5,72,.5],[1,76,.5],[1.5,74,.5],[2,72,.75],[3,69,.5],[3.5,67,.5],[4,69,1.5],[6,64,.5],[6.5,67,.5],[7,69,1]];return{L:8,ev:m.map(([b,n,d])=>[b,d*.9,[n]])}},
+ bass:c=>{const r=[45,41,48,43],ev=[];r.forEach((n,b)=>{for(let k=0;k<4;k++){ev.push([b*4+k+.5,.4,[n]]);if(k===3)ev.push([b*4+k+.75,.2,[n+12]])}});return{L:16,ev}},
+ arp:c=>({L:16,ev:[[0,7.8,c?[57]:[57,60,64]],[8,7.8,c?[53]:[53,57,60]]]})};
+let pv=null;
+function pvBuild(){const ph=PV[$('#pvSel').value]((P.chord||'off')!=='off');const ev=[];
+ for(const [b,d,ns] of ph.ev)for(const n of ns){ev.push([b,1,n]);ev.push([b+d,0,n])}
+ ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);return{L:ph.L,ev}}
+function pvStart(){if(!ac){stat('Press Power on first.');return}pvStop();pv={pos:-.05,last:performance.now(),i:0,on:new Set(),...pvBuild()};pv.timer=setInterval(pvTick,5);
+ $('#pvBtn').setAttribute('aria-pressed','true');$('#pvBtn').textContent='■ Stop preview'}
+function pvStop(){if(!pv)return;clearInterval(pv.timer);for(const n of pv.on)keyUp(n);pv=null;$('#pvBtn').setAttribute('aria-pressed','false');$('#pvBtn').textContent='▶ Preview'}
+function pvTick(){const now=performance.now();pv.pos+=(now-pv.last)*G.bpm/60000;pv.last=now;
+ while(pv&&pv.i<pv.ev.length&&pv.ev[pv.i][0]<=pv.pos){const [,on,n]=pv.ev[pv.i++];
+  if(on){if(held.has(n))keyUp(n);keyDown(n,100);pv.on.add(n)}else if(pv.on.has(n)){keyUp(n);pv.on.delete(n)}}
+ if(pv&&pv.pos>=pv.L){for(const n of pv.on)keyUp(n);pv.on.clear();pv.pos-=pv.L;Object.assign(pv,pvBuild(),{i:0})}}
+$('#pvBtn').onclick=()=>pv?pvStop():pvStart();
+$('#pvSel').onchange=()=>{if(pv)pvStart()};
+
 /* ================= drop pads ================= */
 const PADS=[[],[],[],[]],playing=new Map();
 let db=null;
@@ -443,7 +476,7 @@ $('#kbd').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-n]'
  if(n===72){toggleMode();return}ptr.set(e.pointerId,n);keyDown(n,100)});
 for(const ev of ['pointerup','pointercancel'])$('#kbd').addEventListener(ev,e=>{const n=ptr.get(e.pointerId);if(n!==undefined){ptr.delete(e.pointerId);keyUp(n)}});
 const down=new Set();
-window.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.target.closest('input,select,textarea'))return;const i=PCK.indexOf(e.key.toLowerCase());if(i<0)return;e.preventDefault();down.add(i);keyDown(48+i,100)});
+window.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey)return;const typing=e.target.closest('input:not([type=range]):not([type=checkbox]),select,textarea');if(e.code==='Space'&&!typing&&!e.target.closest('button')){e.preventDefault();pv?pvStop():pvStart();return}if(e.target.closest('input,select,textarea'))return;const i=PCK.indexOf(e.key.toLowerCase());if(i<0)return;e.preventDefault();down.add(i);keyDown(48+i,100)});
 window.addEventListener('keyup',e=>{const i=PCK.indexOf(e.key.toLowerCase());if(i>=0&&down.has(i)){down.delete(i);keyUp(48+i)}});
 
 /* ================= keys mode ================= */
@@ -506,7 +539,7 @@ if(navigator.mediaDevices&&navigator.mediaDevices.ondevicechange!==undefined)nav
 listPresets();loadPreset(G.preset);drawTabs();drawPads();drawKbd();drawMode();syncUI();
 $('#powerBtn').onclick=async()=>{initAudio();await ac.resume();$('#power').remove();listSinks();await restorePads();await initMIDI();
  const lat=((ac.baseLatency||0)+(ac.outputLatency||0))*1000;stat('Running. Audio latency about '+Math.round(lat)+' ms.'+(inPort?'':' No MPK found: plug in the MPK mini 3.'))};
-window.RMXHub={handle,get G(){return G},get P(){return P},voices:()=>voices,PADS};
+window.RMXHub={handle,pvStart,pvStop,get pv(){return pv},get G(){return G},get P(){return P},voices:()=>voices,PADS};
 }
 </script>
 </body>
