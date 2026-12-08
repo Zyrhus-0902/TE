@@ -21,9 +21,10 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
-h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:10px}h3{font-size:20px;margin-bottom:6px}
+h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.01em}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:12px}h3{font-size:20px;margin-bottom:6px}
+.band>.wrap>h2::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--scene) 0 33%,var(--drum) 33% 66%,var(--rel) 66%);margin-bottom:14px}
 p{margin:0 0 12px;max-width:70ch}
-.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.band{padding:clamp(32px,4.5vw,72px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .scroll{overflow-x:auto}
 code{overflow-wrap:anywhere;font-size:15px;background:light-dark(#e3e6eb,#1f232b);padding:1px 5px;border-radius:4px}
@@ -32,7 +33,11 @@ a{color:inherit}
 button,input{font:inherit}
 .btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #3a3f4b;background:#262a33;color:#fff;font-weight:600;cursor:pointer}
 .btn.hot{background:var(--scene);color:#04141c;border-color:var(--scene)}
-.btn:focus-visible,.pad:focus-visible,.seg button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+:root{--focus:light-dark(#0a58ca,#fff)}.face{--focus:#fff}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.btn:focus-visible,.pad:focus-visible,.seg button:focus-visible,input:focus-visible,.nav a:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.btn:hover{filter:brightness(1.12)}
+.btn:active,.chips button:active,.pad:active{transform:translateY(1px)}
 .btn:disabled{opacity:.5;cursor:wait}
 
 /* faceplate */
@@ -40,19 +45,22 @@ button,input{font:inherit}
 .face p{color:#aab2bf}
 .top{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:clamp(20px,4vw,56px);align-items:start}
 .ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 10px}
-.lcd{display:flex;align-items:center;gap:8px;background:#06080b;border:1px solid #2c313b;border-radius:10px;padding:4px 6px 4px 14px}
+.lcd{display:flex;align-items:center;gap:8px;background:#06080b;border:1px solid #2c313b;border-radius:10px;padding:4px 6px 4px 14px;box-shadow:inset 0 2px 8px #000c}
+.lcd input{text-shadow:0 0 12px #19c3ff66}
 .lcd label{font:600 14px "Chakra Petch";color:#7c8696}
 .lcd input{width:84px;height:40px;background:transparent;border:0;color:var(--scene);font:700 30px "Chakra Petch";text-align:right}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{min-height:44px;min-width:52px;border-radius:8px;border:1px solid #333845;background:#1b1e25;color:#cfd5de;cursor:pointer}
-.chips button[aria-pressed=true]{border-color:var(--scene);color:var(--scene)}
+.chips button{min-height:44px;min-width:52px;font:600 15px "Chakra Petch";border-radius:8px;border:1px solid #333845;background:#1b1e25;color:#cfd5de;cursor:pointer}
+.chips button[aria-pressed=true]{border-color:var(--scene);color:var(--scene);background:#0b2530;box-shadow:0 0 12px #19c3ff40}
+.chips button:hover{border-color:#4a5160}
 #status{min-height:26px;font-size:15px;color:#cfd5de}
 .banks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.grid{gap:7px}.bank h3{font-size:15px;color:#8a93a1;font-weight:600;margin-bottom:8px}
+.bank h3{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#9aa3b0;font-weight:600;margin-bottom:8px}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.pad{--c:var(--scene);min-height:96px;border-radius:10px;border:1px solid #30353f;background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--c) 28%,transparent),#22262e 70%);color:#e9ecf1;padding:7px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--c) 70%,transparent),0 2px 0 #08090c}
-.pad b{font:700 13px "Chakra Petch";color:var(--c)}
-.pad span{font-size:13px;line-height:1.2;hyphens:auto}
+.pad{--c:var(--scene);min-height:100px;gap:6px;border-radius:10px;border:1px solid #30353f;background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--c) 28%,transparent),#22262e 70%);color:#e9ecf1;padding:7px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--c) 70%,transparent),0 2px 0 #08090c}
+.pad b{font:700 13px "Chakra Petch";color:var(--c);letter-spacing:.04em}
+.pad span{font-size:13px;line-height:1.2;overflow-wrap:break-word}
+.pad:hover{border-color:color-mix(in srgb,var(--c) 55%,#30353f)}
 .pad.on{background:color-mix(in srgb,var(--c) 85%,#000);color:#05070a;box-shadow:0 0 24px color-mix(in srgb,var(--c) 70%,transparent)}
 .pad.on b{color:#05070a}
 .pad.drum{--c:var(--drum)}.pad.rel{--c:var(--rel)}
@@ -61,7 +69,7 @@ button,input{font:inherit}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 
 /* device drawing */
-.dev{background:#1a1c21;border-radius:22px;padding:18px;color:#e9ecf1;box-shadow:0 18px 40px -18px #000a,inset 0 1px 0 #ffffff14;min-width:860px}
+.dev{background:#1a1c21;border-radius:22px;padding:18px;color:#e9ecf1;box-shadow:0 18px 40px -18px #000a,inset 0 1px 0 #ffffff14;min-width:980px}
 .dev-top{display:grid;grid-template-columns:170px minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:stretch}
 .util{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
 .stick{grid-column:1/-1;height:74px;border-radius:12px;background:#111317;display:grid;place-items:center}
@@ -73,51 +81,64 @@ button,input{font:inherit}
 .dp b{font:700 13px "Chakra Petch";color:#8f98a6}.dp span{font-size:13px;line-height:1.15}
 .dp.drum{--c:var(--drum)}.dp.rel{--c:var(--rel)}
 .knobs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px}
-.kn{text-align:center;font-size:13px;line-height:1.15}
+.kn{text-align:center;font-size:12.5px;line-height:1.15}
 .kn i{display:block;width:46px;height:46px;margin:0 auto 5px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#5b616c,#22262d 70%);border:3px solid var(--c,#444);position:relative}
 .kn i::after{content:"";position:absolute;left:50%;top:4px;width:3px;height:12px;margin-left:-1.5px;background:#fff;border-radius:2px}
 .kn b{display:block;font:700 13px "Chakra Petch";color:#8f98a6}
 .kbd{position:relative;height:190px;margin-top:16px}
-.wk{position:absolute;top:0;bottom:0;background:linear-gradient(#fafafa,#e4e6ea);border:1px solid #9aa0a8;border-radius:0 0 6px 6px;color:#14161b;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 2px 8px;font-size:13px;line-height:1.1;text-align:center}
-.bk{position:absolute;top:0;height:58%;background:linear-gradient(#2b2e35,#0d0e11);border-radius:0 0 5px 5px;color:#fff;font-size:13px;line-height:1.05;display:flex;align-items:flex-end;justify-content:center;padding:0 1px 7px;text-align:center;z-index:2}
-.wk em,.bk em{font-style:normal;font-weight:700;display:block;margin-bottom:3px}
+.wk{position:absolute;top:0;bottom:0;background:linear-gradient(#fafafa,#e4e6ea);border:1px solid #9aa0a8;border-radius:0 0 6px 6px;color:#14161b;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 2px 8px;font-size:12px;line-height:1.1;text-align:center}
+.bk{position:absolute;top:0;height:58%;background:linear-gradient(#2b2e35,#0d0e11);border-radius:0 0 5px 5px;color:#fff;font-size:11px;line-height:1.05;display:flex;align-items:flex-end;justify-content:center;padding:0 1px 7px;text-align:center;z-index:2}
+.wk em,.bk em{font-style:normal;font-weight:700;display:block;margin-bottom:3px;letter-spacing:-.01em}
 .wk[data-c],.bk[data-c]{box-shadow:inset 0 -6px 0 var(--k)}
+.wk:last-of-type{border-bottom-right-radius:12px}
+#map .scroll{border-radius:22px;background:linear-gradient(90deg,var(--bg) 30%,transparent) left/40px 100% no-repeat local,linear-gradient(270deg,var(--bg) 30%,transparent) right/40px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,#0006,transparent) left/14px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,#0006,transparent) right/14px 100% no-repeat scroll;scroll-snap-type:x proximity;padding-bottom:4px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:6px 0 14px}
 .seg button{min-height:44px;padding:0 16px;border:0;background:var(--card);color:var(--ink);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 
 /* booklet */
-.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:18px;counter-reset:s}
-.step{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,.9fr);gap:18px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
-.step::before{counter-increment:s;content:counter(s);font:700 32px "Chakra Petch";color:var(--scene);line-height:1}
+.steps{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:16px;counter-reset:s;position:relative}
+.steps::before{content:"";position:absolute;left:43px;top:30px;bottom:30px;width:2px;background:linear-gradient(var(--scene),color-mix(in srgb,var(--scene) 20%,transparent));border-radius:2px}
+.step{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,.9fr);gap:20px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 22px 22px 20px;box-shadow:0 1px 2px light-dark(#14161b14,#0006)}
+.step::before{counter-increment:s;content:counter(s,decimal-leading-zero);display:grid;place-items:center;width:48px;height:48px;border-radius:50%;font:700 19px "Chakra Petch";color:light-dark(#04141c,#04141c);background:var(--scene);box-shadow:0 0 0 5px var(--card),0 0 0 6px color-mix(in srgb,var(--scene) 45%,transparent);line-height:1;position:sticky;top:84px}
+.step h3{font-size:clamp(19px,2vw,22px);margin:10px 0 10px}
+.step:hover{border-color:color-mix(in srgb,var(--scene) 40%,var(--line))}
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){.step::before{background:var(--card);color:var(--scene);box-shadow:0 0 0 5px var(--card),inset 0 0 0 2px var(--scene);animation:lit linear both;animation-timeline:view();animation-range:cover 0% cover 45%}@keyframes lit{0%,98%{background:var(--card);color:var(--scene)}100%{background:var(--scene);color:#04141c}}}}
 .step ul,.step ol{margin:0 0 10px;padding-left:20px}.step li{margin-bottom:4px}
-.sk{background:#14161b;color:#dde2ea;border-radius:12px;padding:14px;font-size:13px}
+.sk{background:light-dark(#14161b,#0a0c10);color:#dde2ea;border:1px solid light-dark(#14161b,#2a2f39);border-radius:12px;padding:14px;font-size:13px;box-shadow:inset 0 1px 0 #ffffff0d}
+.sk::before{content:"";display:block;height:6px;margin:-4px 0 12px;background:radial-gradient(circle,#ff4d6d 3px,transparent 3.5px) 0 0/12px 6px no-repeat,radial-gradient(circle,#ffb020 3px,transparent 3.5px) 12px 0/12px 6px no-repeat,radial-gradient(circle,#3ddc97 3px,transparent 3.5px) 24px 0/12px 6px no-repeat;opacity:.8}
 .sk .bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .sk .t{border:1px solid #3a3f4b;border-radius:6px;padding:4px 8px}
 .sk .t.hl{border-color:var(--scene);color:var(--scene);box-shadow:0 0 12px #19c3ff55}
 .slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
-.slots div{border:1px solid #333845;border-radius:5px;padding:4px;min-height:40px;line-height:1.15}
+.slots div{border:1px solid #333845;border-radius:5px;padding:4px 5px;min-height:40px;line-height:1.15;overflow-wrap:anywhere}
 .slots div b{color:var(--scene);display:block}
-.note{border-left:4px solid var(--drum);padding:8px 12px;background:light-dark(#fff6e3,#2a2110);border-radius:0 8px 8px 0;font-size:15px;margin-top:6px;max-width:70ch}
+.note{border-left:4px solid var(--drum);color:var(--ink);padding:8px 12px;background:light-dark(#fff6e3,#2a2110);border-radius:0 8px 8px 0;font-size:15px;margin-top:6px;max-width:70ch}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-weight:600;color:var(--mute)}
+th{font-weight:600;color:var(--mute);font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+tbody tr:hover td{background:light-dark(#f6f7f9,#151820)}
 .recipes{display:grid;gap:18px;margin-top:20px}
-.rec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.recipes{counter-reset:r}.rec h3{display:flex;gap:10px;align-items:baseline}
+.tlw{margin:14px 0 4px}.tlw .tl{margin-top:0}
+.rec li{margin-bottom:4px}
 .tl{display:grid;gap:4px;margin:14px 0 12px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
-.tl .bx{height:30px;border-radius:5px;background:light-dark(#e3e6eb,#232730);font:600 13px "Chakra Petch";display:grid;place-items:center;color:var(--mute)}
+.tl .bx{height:30px;border-radius:5px;white-space:nowrap;overflow:hidden;background:light-dark(#e3e6eb,#232730);font:600 13px "Chakra Petch";display:grid;place-items:center;color:var(--mute)}
 .tl .bx.drop{background:var(--ink);color:var(--bg)}
 .ev{display:grid;gap:4px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
-.ev div{border-radius:6px;padding:4px 8px;font-size:13px;line-height:1.2;color:#05070a;background:var(--c)}
+.ev div{border-radius:6px;padding:5px 8px;font-size:13px;font-weight:500;line-height:1.2;color:#05070a;background:var(--c)}
 .rec ol{margin:0;padding-left:20px}
 .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:18px 0 6px}.fb{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font:600 15px "Chakra Petch";display:flex;flex-direction:column;justify-content:center}.fb small{font:13px Inter,sans-serif;color:var(--mute);margin-top:2px}.fb.hub{background:var(--scene);color:#04141c;border-color:var(--scene)}.fb.hub small{color:#04313f}.fa{display:grid;place-items:center;font-size:20px;color:var(--mute)}
-.nav{display:flex;gap:18px;flex-wrap:nowrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
-.nav a{white-space:nowrap;text-decoration:none;font-weight:600;font-size:15px;color:var(--mute)}
-.nav a:hover{color:var(--ink)}
+.nav{display:flex;gap:4px;flex-wrap:nowrap;padding:4px max(5vw,16px);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px)}
+.nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;white-space:nowrap;text-decoration:none;font-weight:600;font-size:15px;color:var(--mute)}
+.nav a:first-child{margin-left:-12px}
+.nav a:hover{color:var(--ink);background:light-dark(#e3e6eb,#1b1f27)}
 @media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
 pre{overflow-x:auto;background:#101216;color:#cfd5de;border-radius:10px;padding:14px;font-size:13px;max-height:280px}
-@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:40px minmax(0,1fr)}.step .sk{grid-column:2}}
-@media(max-width:600px){.banks{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:minmax(0,1fr);padding:16px}.step .sk{grid-column:auto}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:48px minmax(0,1fr)}.step .sk{grid-column:2}}
+@media(max-width:700px){.tlw{overflow-x:auto;padding-bottom:6px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),#0003);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),#0003);margin-inline:-4px;padding-inline:4px;scroll-snap-type:x proximity}.tlw>.tl,.tlw>.ev{min-width:calc(var(--n) * 92px)}.ev div{align-self:start}}
+@media(max-width:600px){.banks{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:40px minmax(0,1fr);gap:12px 14px;padding:16px}.step>div:first-child{display:contents}.step .sk{grid-column:1/-1}.step::before{width:40px;height:40px;font-size:16px;position:static}.steps::before{left:35px}.step h3{margin:6px 0 0;align-self:center}.step>div>:not(h3){grid-column:1/-1}.rec{padding:16px}.slots{font-size:12px}.slots div{overflow-wrap:break-word;hyphens:auto}
 table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -128,7 +149,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  <div class="wrap top">
   <div>
    <h1>RMX for your MPK mini 3</h1>
-   <p style="margin-top:12px">Your MPK mini 3 becomes an RMX-style remix box beside the DDJ-FLX4: pads fire beat-length white-noise risers and drum hits through rekordbox's sampler, knobs sweep noise and filters, keys pick and fire Beat FX.</p>
+   <p style="margin-top:12px">Turn your MPK mini 3 into an RMX-style remix box beside the DDJ-FLX4. Pads fire tempo-locked white-noise risers and drum hits from rekordbox’s sampler, knobs sweep noise and filters, and keys pick and fire Beat FX.</p>
    <div class="ctrl">
     <div class="lcd"><label for="bpm">BPM</label><input id="bpm" type="number" min="60" max="200" step="1" value="128" inputmode="numeric"></div>
     <div class="chips" id="presets"></div>
@@ -137,7 +158,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <button class="btn hot" id="make">Render &amp; save sample pack (.zip)</button>
     <button class="btn" id="csvBtn">Save rekordbox mapping (.csv)</button>
    </div>
-   <div id="status" role="status">Tap a pad to hear it at this BPM. Tap again to stop.</div>
+   <div id="status" role="status">Tap a pad to preview it at this BPM. Tap again to stop.</div>
   </div>
   <div>
    <div class="banks" id="banks"></div>
@@ -150,7 +171,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 
 <section class="band" id="map"><div class="wrap">
  <h2>Your MPK mini 3, mapped</h2>
- <p>Keep the MPK on its factory <b>Program 1</b> with the octave at the middle (no octave lights). Press <b>PAD BANK</b> to flip the pads between Bank A and Bank B.</p>
+ <p>Leave the MPK on its factory <b>Program 1</b>, octave in the middle (both octave lights off). <b>PAD BANK</b> switches the pads between Bank A and Bank B.</p>
  <div class="seg" role="group" aria-label="Pad bank"><button data-b="A" aria-pressed="true">Pad Bank A</button><button data-b="B" aria-pressed="false">Pad Bank B</button></div>
  <div class="scroll"><div class="dev">
   <div class="dev-top">
@@ -173,44 +194,44 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  <ol class="steps">
   <li class="step"><div>
     <h3>Make your sample pack</h3>
-    <p>Type the BPM you usually play at the top of this page, then press <b>Render &amp; save sample pack</b>. Unzip it into a folder you'll keep, for example <code>Music\RMX pack 128</code>.</p>
-    <p>Risers are cut to exactly 4, 8 or 16 bars at that BPM, so they finish on the drop. If you play a different tempo for a whole set, render another pack.</p>
+    <p>At the top of this page, enter the BPM you usually play at, then press <b>Render &amp; save sample pack</b>. Unzip the pack into a folder you’ll keep, for example <code>Music\RMX pack 128</code>.</p>
+    <p>Each riser lasts exactly 4, 8 or 16 bars at that BPM, so it ends on the drop. Playing a whole set at another tempo? Render a pack for that BPM too.</p>
    </div>
    <div class="sk"><div class="bar"><span class="t">BPM 128</span>→<span class="t hl">Render &amp; save</span>→<span class="t">RMX pack 128.zip</span></div><div class="slots" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b>01</b>Noise Riser 4 bar</div><div><b>02</b>Noise Riser 8 bar</div><div><b>…</b></div><div><b>16</b>Sub Drop</div></div></div></li>
 
   <li class="step"><div>
     <h3>Reset the MPK to its factory map</h3>
-    <ul><li>If you ever changed its settings, open Akai’s free <b>MPK mini 3 Program Editor</b>, load <b>Program 1</b> with the factory values and send it to the keyboard.</li>
+    <ul><li>Changed its settings at some point? Open Akai’s free <b>MPK mini 3 Program Editor</b>, load <b>Program 1</b> with the factory values and send it to the keyboard. Otherwise skip to the checks below.</li>
     <li>Pads: <b>Note</b> mode, MIDI channel <b>10</b>. Bank A = notes 36–43, Bank B = 44–51.</li>
     <li>Knobs: CC <b>70–77</b>, channel 1. Keys: channel 1, octave in the middle (lowest key = note 48).</li>
     <li>Turn <b>ARP</b> off.</li></ul>
    </div>
-   <div class="sk"><div class="bar"><span class="t">Program 1</span><span class="t">Pads ch 10</span><span class="t">Knobs CC 70–77</span><span class="t hl">ARP off</span></div><p style="margin:10px 0 0;color:#9aa2ae">These are the out-of-the-box settings. You only need the editor if you've changed them.</p></div></li>
+   <div class="sk"><div class="bar"><span class="t">Program 1</span><span class="t">Pads ch 10</span><span class="t">Knobs CC 70–77</span><span class="t hl">ARP off</span></div><p style="margin:10px 0 0;color:#9aa2ae">These are the out-of-the-box settings. You need the editor only if you’ve changed them.</p></div></li>
 
   <li class="step"><div>
     <h3>Plug both in and open rekordbox</h3>
     <ul><li>Connect the <b>FLX4</b> and the <b>MPK mini 3</b> to the laptop with USB (a powered hub is fine).</li>
-    <li>Open rekordbox in <b>PERFORMANCE</b> mode. The FLX4 unlocks performance mode on the free plan.</li>
-    <li>Click <b>MIDI</b> at the top right of rekordbox. In the device list, pick <b>MPK mini 3</b>.</li></ul>
+    <li>Open rekordbox and switch to <b>PERFORMANCE</b> mode. The connected FLX4 unlocks it, even on the free plan.</li>
+    <li>Click <b>MIDI</b> at the top right of rekordbox, then pick <b>MPK mini 3</b> in the device list.</li></ul>
    </div>
    <div class="sk"><div class="bar"><span class="t">EXPORT</span><span class="t">PERFORMANCE</span><span style="flex:1"></span><span class="t hl">MIDI</span><span class="t">⚙</span></div><div class="bar" style="margin-top:10px"><span class="t">DDJ-FLX4</span><span class="t hl">MPK mini 3</span></div></div></li>
 
   <li class="step"><div>
     <h3>Import the mapping file</h3>
     <ul><li>In the MIDI window with <b>MPK mini 3</b> selected, click <b>IMPORT</b> and choose <code>MPK-mini-3-RMX.midi.csv</code>.</li>
-    <li>You now have the knobs, the keys' Beat FX and loop controls, and Shift + Release.</li>
-    <li>If rekordbox lists your MPK under a slightly different name, open the CSV in Notepad and change the first line to <code>@file,1,</code> followed by that exact name.</li></ul>
-    <p class="note">The function names are copied from AlphaTheta's own controller files, but I couldn't test this on real hardware. If a key does nothing after import, assign it with LEARN as in step 6. It takes about 5 seconds per control.</p>
+    <li>This maps the knobs, the Beat FX and loop keys, and Shift + Release.</li>
+    <li>If rekordbox shows your MPK under a slightly different name, open the CSV in Notepad and change the first line to <code>@file,1,</code> followed by that exact name. Then import again.</li></ul>
+    <p class="note">The function names come from AlphaTheta’s own controller files, but this mapping hasn’t been tested on real hardware. If a key does nothing after import, assign it with LEARN as in step 6. It takes about 5 seconds per control.</p>
    </div>
    <div class="sk"><div class="bar"><span class="t">DECK</span><span class="t">PAD</span><span class="t">FX</span><span class="t">SAMPLER</span><span class="t">MIXER</span></div><div class="bar" style="margin-top:10px"><span class="t">ADD</span><span class="t">DELETE</span><span class="t hl">IMPORT</span><span class="t">EXPORT</span></div></div></li>
 
   <li class="step"><div>
     <h3>Load the sampler, slots 1 to 16</h3>
     <ul><li>Open the <b>SAMPLER</b> panel (the grid icon above the decks).</li>
-    <li>Drag files <b>01–16</b> from the pack into slots 1–16 in order. Files are numbered to match.</li>
+    <li>Drag files <b>01–16</b> from the pack into slots 1–16. The file numbers match the slot numbers.</li>
     <li>Set slots <b>14</b> (Noise Stutter) and <b>15</b> (White Noise Loop) to <b>LOOP</b>. Leave the rest as one-shots.</li>
     <li>Turn <b>QUANTIZE</b> on (top of the screen) so pads land on the beat.</li>
-    <li>Save the bank: <b>SAMPLER ▸ bank menu ▸ Save</b> so it's there at every gig.</li></ul>
+    <li>Save the bank with <b>SAMPLER ▸ bank menu ▸ Save</b>, so it loads the same at every gig.</li></ul>
    </div>
    <div class="sk"><div class="slots" id="slotsk"></div></div></li>
 
@@ -218,26 +239,27 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <h3>Teach the pads with MIDI LEARN</h3>
     <ol><li>MIDI window ▸ <b>SAMPLER</b> tab ▸ <b>ADD</b> ▸ pick <b>Slot 1</b> (play).</li>
     <li>Click <b>LEARN</b> and tap MPK pad 1 on <b>Bank A</b>.</li>
-    <li>Repeat for slots 2–8 on pads 2–8, then press <b>PAD BANK</b> and do slots 9–16 on Bank B's pads.</li>
-    <li>Add <b>Sampler volume</b> and LEARN knob <b>K4</b>.</li></ol>
-    <p>Close the window to save. Then click <b>EXPORT</b> to keep a backup of your finished map.</p>
+    <li>Repeat for slots 2–8 on pads 2–8. Then press <b>PAD BANK</b> and teach slots 9–16 to pads 1–8 of Bank B.</li>
+    <li>Click <b>ADD</b> ▸ <b>Sampler volume</b>, click <b>LEARN</b> and turn knob <b>K4</b>.</li></ol>
+    <p>Click <b>EXPORT</b> to back up your finished map, then close the MIDI window to save it.</p>
    </div>
    <div class="sk"><div class="bar"><span class="t">SAMPLER</span>›<span class="t">ADD</span>›<span class="t">Slot 1</span>›<span class="t hl">LEARN</span>›<span class="t">tap pad 1</span></div><p style="margin:10px 0 0;color:#9aa2ae">The MIDI IN column should now read 9924 for pad 1 (channel 10, note 36).</p></div></li>
 
   <li class="step"><div>
     <h3>Point the FX at the master</h3>
-    <ul><li>In the <b>BEAT FX</b> panel on screen, set the channel to <b>MASTER</b>. That makes key FX hit the whole mix like an RMX.</li>
-    <li>Pick <b>NOISE</b> as the Sound Color FX (or press key G# once). The FLX4's CFX knobs and MPK K1/K2 then add white noise per channel.</li>
-    <li>In the sampler, route the sampler output so it goes to the master, not only headphones.</li></ul>
+    <ul><li>In the on-screen <b>BEAT FX</b> panel, set the channel to <b>MASTER</b>. The FX keys then hit the whole mix, like an RMX.</li>
+    <li>Pick <b>NOISE</b> as the Sound Color FX, or press key G# once. The FLX4’s CFX knobs and MPK knobs K1/K2 then add white noise per channel.</li>
+    <li>Check that the sampler output goes to the master, not only to your headphones.</li></ul>
    </div>
    <div class="sk"><div class="bar"><span class="t">BEAT FX</span><span class="t">ECHO ▾</span><span class="t">1/2 beat</span><span class="t hl">CH: MASTER</span></div><div class="bar" style="margin-top:10px"><span class="t">CFX</span><span class="t hl">NOISE</span><span class="t">FILTER</span><span class="t">SPACE</span></div></div></li>
 
   <li class="step"><div>
     <h3>Soundcheck</h3>
-    <ul><li>Play a track. Tap pad 1: a 4-bar riser starts on the next beat.</li>
-    <li>Turn K1 right: white noise swells on channel 1.</li>
-    <li>Press C (ECHO), then C#: echo on the master. Press C# again: off.</li>
-    <li>Bank B, pad 1: a kick should hit exactly on the beat.</li></ul>
+    <ul><li>Play a track and tap pad 1. A 4-bar riser starts on the next beat.</li>
+    <li>Turn K1 right. White noise swells on channel 1.</li>
+    <li>Press C (ECHO), then C#. Echo plays on the master. Press C# again to turn it off.</li>
+    <li>Switch to Bank B and tap pad 1. A kick lands exactly on the beat.</li></ul>
+    <p>If any check fails, see <a href="#fix">If something's off</a>.</p>
    </div>
    <div class="sk"><div class="bar"><span class="t hl">Pad 1 ✓</span><span class="t hl">K1 ✓</span><span class="t hl">C + C# ✓</span><span class="t hl">Kick ✓</span></div></div></li>
  </ol>
@@ -245,28 +267,28 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 
 <section class="band" id="play" style="padding-top:0"><div class="wrap">
  <h2>Play it: RMX moves on the MPK</h2>
- <p>Count in bars from the drop. Every riser in the pack ends exactly on a bar line, so start it that many bars before the drop and it finishes on the "one".</p>
+ <p>Count back from the drop in bars. Every riser ends exactly on a bar line: start an 8-bar riser 8 bars before the drop and it finishes on the "one".</p>
  <div class="recipes" id="recipes"></div>
 </div></section>
 
 <section class="band" id="hub" style="padding-top:0"><div class="wrap">
- <h2>Synth, arp and your own samples: RMX Hub</h2>
- <p>rekordbox can’t host a synth, and Windows lets only one program read the MPK at a time. So the <b>RMX Hub</b> app runs in Chrome or Edge, reads the MPK, plays the synth and your dropped samples itself, and passes every RMX control on to rekordbox through a virtual MIDI cable.</p>
+ <h2>RMX Hub: synth, arp and your own samples</h2>
+ <p>rekordbox can’t host a synth, and on Windows only one program can read the MPK at a time. <b>RMX Hub</b> solves both: it runs in Chrome or Edge, reads the MPK, plays the synth and your own samples, and passes every RMX control on to rekordbox through a virtual MIDI cable.</p>
  <div class="flow"><div class="fb">MPK mini 3<small>USB</small></div><div class="fa">→</div><div class="fb hub">RMX Hub<small>Chrome / Edge on your laptop: synth, arp, drop pads</small></div><div class="fa">→</div><div class="fb">loopMIDI port “RMX Hub”<small>FX keys, knobs, Bank A pads</small></div><div class="fa">→</div><div class="fb">rekordbox<small>mapping: RMX-Hub.midi.csv</small></div></div>
  <div class="flow" style="margin-top:8px"><div class="fb hub">RMX Hub sound</div><div class="fa">→</div><div class="fb">Windows audio</div><div class="fa">→</div><div class="fb">DDJ-FLX4 output<small>shared with rekordbox (WASAPI)</small></div></div>
  <div class="ctrl" style="align-items:center"><button class="btn hot" id="hubBtn">Get RMX Hub app (.html)</button><button class="btn" id="hubCsvBtn" style="background:var(--ink);color:var(--bg)">Save Hub mapping (.csv)</button><span id="hubNote" role="status" style="color:var(--mute);font-size:15px"></span></div>
  <ol class="steps">
-  <li class="step"><div><h3>Install loopMIDI and make the port</h3><p>Install the free <a href="https://www.tobias-erichsen.de/software/loopmidi.html">loopMIDI</a>. Type <code>RMX Hub</code> as the port name and click <b>+</b>. Let it start with Windows.</p></div>
+  <li class="step"><div><h3>Install loopMIDI and make the port</h3><p>Install the free <a href="https://www.tobias-erichsen.de/software/loopmidi.html">loopMIDI</a>. Type <code>RMX Hub</code> as the port name and click <b>+</b>. Set loopMIDI to start with Windows so the port is always there.</p></div>
    <div class="sk"><div class="bar"><span class="t">New port-name: RMX Hub</span><span class="t hl">+</span></div><div class="bar" style="margin-top:8px"><span class="t">RMX Hub · 0 data</span></div></div></li>
-  <li class="step"><div><h3>Let rekordbox share the FLX4</h3><p>rekordbox ▸ Preferences ▸ <b>Audio</b>: choose <b>DDJ-FLX4 WASAPI</b> instead of ASIO, so other apps can also play through the FLX4. In Windows sound settings make the <b>DDJ-FLX4</b> the output, or pick it in the Hub’s <b>Sound out</b> menu.</p></div>
+  <li class="step"><div><h3>Let rekordbox share the FLX4</h3><p>In rekordbox ▸ Preferences ▸ <b>Audio</b>, choose <b>DDJ-FLX4 WASAPI</b> instead of ASIO. ASIO locks the FLX4 to rekordbox; WASAPI lets the Hub play through it too. Then send the Hub to the FLX4: pick <b>DDJ-FLX4</b> in the Hub’s <b>Sound out</b> menu, or make it the Windows output.</p></div>
    <div class="sk"><div class="bar"><span class="t">Audio</span><span class="t hl">DDJ-FLX4 WASAPI</span><span class="t">Buffer 5–10 ms</span></div></div></li>
-  <li class="step"><div><h3>Start the Hub first, then rekordbox</h3><ul><li>Save <b>RMX-Hub.html</b> somewhere handy and double-click it (Chrome or Edge).</li><li>Press <b>Power on</b> and allow MIDI.</li><li>Check: <b>From MPK</b> = MPK mini 3 and <b>To rekordbox</b> = RMX Hub, both with green dots.</li><li>Now open rekordbox.</li></ul></div>
+  <li class="step"><div><h3>Start the Hub first, then rekordbox</h3><ul><li>If rekordbox is running, close it.</li><li>Save <b>RMX-Hub.html</b> somewhere handy and double-click it to open it in Chrome or Edge.</li><li>Press <b>Power on</b>. When the browser asks to use MIDI devices, allow it.</li><li>Check for green dots next to <b>From MPK</b> (MPK mini 3) and <b>To rekordbox</b> (RMX Hub).</li><li>Now open rekordbox. Do this in the same order before every set.</li></ul></div>
    <div class="sk"><div class="bar"><span class="t">● From MPK: MPK mini 3</span><span class="t">● To rekordbox: RMX Hub</span><span class="t hl">KEYS: FX</span></div></div></li>
-  <li class="step"><div><h3>Map the Hub port in rekordbox</h3><ul><li>MIDI window ▸ choose <b>RMX Hub</b> (not MPK mini 3) ▸ <b>IMPORT</b> <code>RMX-Hub.midi.csv</code>.</li><li>Do the pad LEARN from setup step 6 on this device. Bank A goes to rekordbox’s sampler; Bank B fires the Hub’s drop pads (you can switch either bank in the Hub).</li></ul></div>
+  <li class="step"><div><h3>Map the Hub port in rekordbox</h3><ul><li>In the MIDI window, choose <b>RMX Hub</b> (not MPK mini 3), click <b>IMPORT</b> and pick <code>RMX-Hub.midi.csv</code>.</li><li>Still on <b>RMX Hub</b>, repeat the pad LEARN from setup step 6. By default Bank A plays rekordbox’s sampler and Bank B plays the Hub’s drop pads. You can change either bank in the Hub.</li></ul></div>
    <div class="sk"><div class="bar"><span class="t">DDJ-FLX4</span><span class="t">MPK mini 3</span><span class="t hl">RMX Hub</span></div></div></li>
-  <li class="step"><div><h3>Design and save your sounds before the gig</h3><ul><li>Pick a starting preset: Festival Supersaw, House Chord Stab, Soft Pluck Arp, Warm Pad, Acid Line, Rolling Sub Bass, Chip Lead, Riser Hold, Trance Gate Arp.</li><li>Shape it with the oscillator, filter, envelope, modulation and effect sliders, type a name, press <b>Save</b>.</li><li><b>Export</b> backs your presets up to a file. <b>Import</b> loads them on another laptop.</li></ul></div>
+  <li class="step"><div><h3>Design and save your sounds before the gig</h3><ul><li>Pick a starting preset: Festival Supersaw, House Chord Stab, Soft Pluck Arp, Warm Pad, Acid Line, Rolling Sub Bass, Chip Lead, Riser Hold, Trance Gate Arp.</li><li>Shape it with the oscillator, filter, envelope, modulation and effect sliders, type a name and press <b>Save</b>. Presets live in this browser.</li><li><b>Export</b> backs your presets up to a file. <b>Import</b> loads that file on another laptop.</li></ul></div>
    <div class="sk"><div class="bar"><span class="t">◀</span><span class="t hl">My Big Lead</span><span class="t">▶</span><span class="t">Save</span><span class="t">Export</span></div></div></li>
-  <li class="step"><div><h3>Drop your own samples on the pads</h3><ul><li>Drag WAV or MP3 files from Explorer onto the Hub’s pads. 4 pages × 8 pads = 32 samples, kept between sessions.</li><li>Each pad: <b>One-shot</b>, <b>Hold to play</b> or <b>Loop on/off</b>, plus level, pitch and choke group (a new hit cuts others in the group, like open and closed hats).</li><li>Prefer beat-quantised hits? Drop the file on a <b>rekordbox sampler slot</b> instead. Any slot takes your own files.</li></ul></div>
+  <li class="step"><div><h3>Drop your own samples on the pads</h3><ul><li>Drag WAV or MP3 files from Explorer onto the Hub’s pads: 4 pages × 8 pads, so 32 samples. They stay loaded between sessions.</li><li>Set each pad to <b>One-shot</b>, <b>Hold to play</b> or <b>Loop on/off</b>, and set its level, pitch and choke group. A hit in a choke group cuts the other pads in that group, like open and closed hats.</li><li>Hub pads play the moment you hit them. For hits quantised to the beat, load the file into a <b>rekordbox sampler slot</b> instead. Any slot takes your own files.</li></ul></div>
    <div class="sk"><div class="slots"><div><b>PAD 5</b>vocal chop</div><div><b>PAD 6</b>air horn</div><div><b>PAD 7</b>my loop ⟳</div><div><b>PAD 8</b>drop here</div><div><b>PAD 1</b>kick</div><div><b>PAD 2</b>clap</div><div><b>PAD 3</b>hat</div><div><b>PAD 4</b>impact</div></div></div></li>
  </ol>
  <h3 style="margin-top:28px;font-size:22px">Playing the synth in the middle of a set</h3>
@@ -278,11 +300,11 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <tr><td><b>Joystick</b></td><td>Passed to rekordbox</td><td>Left/right bends pitch, up adds vibrato</td></tr>
   <tr><td><b>Sustain pedal</b></td><td>Passed to rekordbox</td><td>Holds notes</td></tr></tbody></table>
  <ul style="max-width:75ch;margin-top:16px">
-  <li><b>Stay in key:</b> set <b>Key (Camelot)</b> to the key rekordbox shows for the playing track (for example 8A). With <b>Key map: White keys = key</b>, every white key is in key, so nothing clashes.</li>
+  <li><b>Stay in key:</b> set <b>Key (Camelot)</b> to the key rekordbox shows for the playing track, for example 8A. Set <b>Key map</b> to <b>White keys = key</b> and every white key plays a note in that key.</li>
   <li><b>One-finger chords:</b> set <b>Chord</b> to <b>Scale triads</b> or <b>Scale 7ths</b>. Each key then plays the right chord for that key.</li>
-  <li><b>Arpeggiator:</b> tick <b>Arp on</b>, pick a pattern, rate (1/4 to 1/32), octaves, gate and swing. Type the track’s BPM or tap it. Start the arp on a downbeat so it locks with the beat. <b>Latch</b> keeps it running after you let go.</li>
-  <li><b>Keep the MPK’s own ARP off</b>; the Hub’s arp follows your BPM and chords.</li>
-  <li>The synth’s level doesn’t follow the FLX4 master knob: ride it with <b>K7</b> in SYNTH mode.</li></ul>
+  <li><b>Arpeggiator:</b> tick <b>Arp on</b>, then pick a pattern, rate (1/4 to 1/32), octaves, gate and swing. Type the track’s BPM or tap it in. Start the arp on a downbeat so it locks to the beat. <b>Latch</b> keeps it running after you let go.</li>
+  <li><b>Keep the MPK’s own ARP off.</b> The Hub’s arp follows your BPM and chords; the MPK’s doesn’t.</li>
+  <li>The FLX4 master knob doesn’t control the synth’s level. Ride it with <b>K7</b> in SYNTH mode.</li></ul>
 </div></section>
 <section class="band" id="fix" style="padding-top:0"><div class="wrap">
  <h2>If something's off</h2>
@@ -291,7 +313,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 
 <section class="band" id="files" style="padding-top:0"><div class="wrap">
  <h2>The mapping file</h2>
- <p>This is the file that <b>Save rekordbox mapping</b> gives you. Each line ties one MPK control to a rekordbox function (MIDI code 9030 = note 48 on channel 1; B046 = CC 70).</p>
+ <p>This is the file <b>Save rekordbox mapping</b> downloads. Each line links one MPK control to one rekordbox function. In the MIDI codes, 9030 means note 48 on channel 1 and B046 means CC 70.</p>
  <div class="ctrl"><button class="btn" id="copyCsv" style="background:var(--ink);color:var(--bg)">Copy CSV</button></div>
  <pre id="csvOut"></pre>
 </div></section>
@@ -393,19 +415,19 @@ const RECIPES=[
  {t:'X-Pad drums over the mix',n:4,ev:[[1,4,'drum','Bank B: pad 1 kick on every beat'],[1,4,'drum','Pad 2 clap on beats 2 and 4'],[3,4,'drum','Pad 4 hats on the off-beats'],[4,4,'rel','Pad 3 snare fill']],
   steps:['Press <b>PAD BANK</b> to Bank B. With QUANTIZE on, the hits snap to the grid.','Kick on pad 1, clap on pad 2, snare on pad 3, closed hat on pad 4, open hat on pad 5.','For an RMX-style drum roll: hold <b>F (ROLL)</b> + <b>C#</b>, tap a drum pad, and change the roll speed with D# / F#.','Pad 6 (Noise Stutter) gives a gated 16th-note noise roll. Loop it for a bar, then cut it.']},
  {t:'Release: get out of a track cleanly',n:4,ev:[[1,2,'scene','C: ECHO + C# on'],[2,3,'loop','Pull the channel fader down'],[3,3,'rel','Pad 8: Downlifter'],[4,4,'rel','Pad 7 crash + Bank B pad 8 sub drop on the next track']],
-  steps:['Press <b>C</b> (ECHO) and <b>C#</b>, then pull the outgoing channel fader down. The echo tail keeps ringing out.','Or hold <b>B (SHIFT, the key just below the top C)</b> and tap <b>C#</b> to fire rekordbox’s <b>Release FX</b>.','Tap <b>pad 8</b> (Downlifter) as the old track leaves.','Land the new track with <b>pad 7</b> (Noise Crash) plus the <b>Sub Drop</b> on Bank B pad 8.']}];
+  steps:['Press <b>C</b> (ECHO) and <b>C#</b>, then pull the outgoing channel fader down. The echo tail keeps ringing out.','Or hold <b>B (SHIFT, the white key left of the top C)</b> and tap <b>C#</b> to fire rekordbox’s <b>Release FX</b>.','Tap <b>pad 8</b> (Downlifter) as the old track leaves.','Land the new track with <b>pad 7</b> (Noise Crash) plus the <b>Sub Drop</b> on Bank B pad 8.']}];
 const FIXES=[
- ['Hub shows a red dot next to From MPK','rekordbox (or another app) opened the MPK first','Close rekordbox, reload the Hub and press Power on, then start rekordbox. In rekordbox, map the RMX Hub device, not the MPK.'],
- ['Hub makes no sound while rekordbox plays','rekordbox holds the FLX4 exclusively (ASIO)','Set rekordbox Preferences ▸ Audio to DDJ-FLX4 WASAPI, then pick the DDJ-FLX4 in the Hub’s Sound out menu.'],
- ['Hub sound comes out of the laptop speakers','Windows default output is the laptop','Choose the DDJ-FLX4 in the Hub’s Sound out menu (press Names to see device names).'],
- ['Arp drifts from the track','The Hub BPM differs from the track BPM','Type the exact BPM from rekordbox’s deck display and restart the arp on a downbeat.'],
- ['No MIDI button in rekordbox','The FLX4 isn’t connected, or you’re in EXPORT mode','Plug in the FLX4 first and switch to PERFORMANCE mode. MIDI mapping needs a connected device that unlocks performance mode.'],
- ['Import works but some keys do nothing','A function name differs in your rekordbox version','Delete that row in the MIDI window, ADD the function from the FX/DECK tab, then LEARN by pressing the key.'],
+ ['Red dot next to From MPK in the Hub','rekordbox, or another app, opened the MPK first','Close rekordbox. Reload the Hub, press Power on, then start rekordbox. In rekordbox, map the RMX Hub device, not the MPK.'],
+ ['Hub is silent while rekordbox plays','rekordbox has the FLX4 to itself (ASIO)','In rekordbox Preferences ▸ Audio, choose DDJ-FLX4 WASAPI. Then pick DDJ-FLX4 in the Hub’s Sound out menu.'],
+ ['Hub sound comes out of the laptop speakers','Windows default output is the laptop','Pick DDJ-FLX4 in the Hub’s Sound out menu. If the list shows no names, press Names first.'],
+ ['Arp drifts away from the track','The Hub’s BPM doesn’t match the track','Type the exact BPM from rekordbox’s deck display, then restart the arp on a downbeat.'],
+ ['No MIDI button in rekordbox','The FLX4 isn’t connected, or you’re in EXPORT mode','Connect the FLX4, then switch to PERFORMANCE mode. MIDI mapping only appears when a device that unlocks performance mode is connected.'],
+ ['Import works but some keys do nothing','A function name differs in your rekordbox version','In the MIDI window, delete that row, ADD the function again from the FX or DECK tab, click LEARN and press the key.'],
  ['Keys trigger the wrong things','The MPK is shifted an octave','Press OCT − or OCT + until the octave lights are off. The lowest C must send note 48.'],
- ['A knob jumps when you touch it','MPK knobs send their own stored position','Before a set, sweep K5–K8 to the middle once with the decks paused.'],
+ ['A knob jumps when you touch it','MPK knobs send their own position, not rekordbox’s','Before a set, with the decks paused, turn K5–K8 to the middle once.'],
  ['Riser ends a bit early or late','The track’s BPM differs from the pack’s BPM','Render a pack at your set’s BPM, or turn on SYNC for that sampler slot so rekordbox stretches it.'],
  ['Pads fire late','Quantize is off, or the audio buffer is large','Turn QUANTIZE on. In Preferences ▸ Audio, set the buffer to 5–10 ms for the FLX4.'],
- ['Samples only in headphones','The sampler is sent to cue only','Raise the sampler volume (K4) and check the sampler output goes to the master.']];
+ ['Samples play only in headphones','The sampler goes to cue only','Raise the sampler volume with K4, and check that the sampler output goes to the master.']];
 
 /* ---------- render UI ---------- */
 const padHTML=(p,cls)=>`<button class="${cls} ${p.cat==='drum'?'drum':p.cat==='rel'?'rel':''}" data-n="${p.n}" aria-label="Preview ${p.name} ${p.len}"><b>${p.n>8?'B':'A'}${(p.n-1)%8+1}</b><span>${p.name}<br>${p.len}</span></button>`;
@@ -422,9 +444,9 @@ for(const btn of document.querySelectorAll('.seg button'))btn.addEventListener('
 $('#slotsk').innerHTML=PADS.map(p=>`<div><b>${String(p.n).padStart(2,'0')}</b>${p.name}${p.n===14||p.n===15?' ⟳':''}</div>`).join('');
 const C={scene:'var(--scene)',drum:'var(--drum)',rel:'var(--rel)',loop:'var(--loop)'};
 $('#recipes').innerHTML=RECIPES.map(r=>`<article class="rec"><h3>${r.t}</h3>
- <div class="tl" style="--n:${r.n}">${Array.from({length:r.n},(_,i)=>`<div class="bx ${i===r.n-1&&r.n>=8?'drop':''}">${i===r.n-1&&r.n>=8?'DROP':'bar '+(i+1)}</div>`).join('')}</div>
+ <div class="tlw" style="--n:${r.n}"><div class="tl" style="--n:${r.n}">${Array.from({length:r.n},(_,i)=>`<div class="bx ${i===r.n-1&&r.n>=8?'drop':''}">${i===r.n-1&&r.n>=8?'DROP':'bar '+(i+1)}</div>`).join('')}</div>
  <div class="ev" style="--n:${r.n}">${r.ev.map(e=>`<div style="grid-column:${e[0]}/${e[1]+1};--c:${C[e[2]]}">${e[3]}</div>`).join('')}</div>
- <ol style="margin-top:14px">${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol></article>`).join('');
+ </div><ol style="margin-top:14px">${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol></article>`).join('');
 $('#fixes').innerHTML=FIXES.map(f=>`<tr><td><b>${f[0]}</b></td><td>${f[1]}</td><td>${f[2]}</td></tr>`).join('');
 const CSV=$('#csv').textContent.trim()+'\n';
 $('#csvOut').textContent=CSV;
@@ -507,7 +529,7 @@ $('#csvBtn').addEventListener('click',async()=>{status.textContent=await save('M
 const hubMsg=m=>{status.textContent=m;const n=$('#hubNote');if(n)n.textContent=m};
 $('#hubCsvBtn').addEventListener('click',async()=>{hubMsg(await save('RMX-Hub.midi.csv',$('#csvhub').textContent.trim()+'\n'))});
 $('#hubBtn').addEventListener('click',async()=>{if(!inClaude){window.open('hub.html','_blank');return}
- try{const r=await fetch('hub.html');if(!r.ok)throw 0;hubMsg(await save('RMX-Hub.html',await r.blob()))}catch(_){hubMsg('Couldn’t fetch the Hub here. It’s also in the rmx-mpk folder of your repo.')}});
+ try{const r=await fetch('hub.html');if(!r.ok)throw 0;hubMsg(await save('RMX-Hub.html',await r.blob()))}catch(_){hubMsg('Couldn’t download the Hub from this view. Open hub.html from the rmx-mpk folder instead.')}});
 $('#copyCsv').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(CSV);e.target.textContent='Copied'}catch(_){e.target.textContent='Select the text below to copy'}setTimeout(()=>e.target.textContent='Copy CSV',2000)});
 
 /* ---------- preview ---------- */
@@ -515,9 +537,9 @@ let ac=null,cur=null,curPad=null;
 const stop=()=>{if(cur){try{cur.stop()}catch(_){}cur=null}if(curPad)curPad.classList.remove('on');curPad=null};
 $('#banks').addEventListener('click',async e=>{const el=e.target.closest('.pad');if(!el)return;const was=curPad===el;stop();if(was){status.textContent='Stopped.';return}
  try{ac=ac||new AudioContext();await ac.resume();const p=PADS[+el.dataset.n-1];curPad=el;el.classList.add('on');status.textContent=`Rendering ${p.name}…`;
-  const b=await render(p,getBpm());if(curPad!==el)return;const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.onended=()=>{if(cur===s){stop();status.textContent='Tap a pad to hear it.'}};s.start();cur=s;
+  const b=await render(p,getBpm());if(curPad!==el)return;const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.onended=()=>{if(cur===s){stop();status.textContent='Tap a pad to preview it.'}};s.start();cur=s;
   status.textContent=`Playing ${p.name} ${p.len} at ${getBpm()} BPM (${b.duration.toFixed(1)} s). Tap again to stop.`}
- catch(err){stop();status.textContent='Audio preview is blocked in this view. You can still render and save the pack.'}});
+ catch(err){stop();status.textContent='This view blocks audio preview. Render and save still work.'}});
 }
 </script>
 </body>
