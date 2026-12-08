@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RMX for MPK mini 3</title>
+<meta name="claude:search" content="An illustrated guide and sample generator that turns an Akai MPK mini 3 into an RMX-style remix effects controller for rekordbox with a DDJ-FLX4. Render beat-synced white-noise risers, drum hits and transition samples at your BPM, download them with the rekordbox MIDI mapping, then follow the setup steps and performance recipes. Looks like a dark hardware effects unit with glowing pads.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: club gear manual — direct, practical, a little loud.
+   IDEA: the page is the faceplate of a remix FX box, then its printed quick-start booklet.
+   PICTURE: 16 glowing pads that play the samples; a drawn MPK mini 3 with every control labelled.
+   COLOUR and TYPE: graphite panel, cyan scene LEDs, amber drum LEDs, red release LEDs; Chakra Petch + Inter.
+   LAYOUT: faceplate band, device map, numbered setup steps with sketches, timeline recipes, fixes. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef0f3,#0d0f13);--ink:light-dark(#14161b,#e9ecf1);--mute:light-dark(#5a606b,#9aa2ae);
+--panel:#17191f;--panel2:#20232b;--line:light-dark(#d3d7de,#262a33);--card:light-dark(#fff,#151820);
+--scene:#19c3ff;--drum:#ffb020;--rel:#ff4d6d;--loop:#9b7bff;--free:#5d6573}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:10px}h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+code{overflow-wrap:anywhere;font-size:15px;background:light-dark(#e3e6eb,#1f232b);padding:1px 5px;border-radius:4px}
+html{scroll-padding-top:72px}
+a{color:inherit}
+button,input{font:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #3a3f4b;background:#262a33;color:#fff;font-weight:600;cursor:pointer}
+.btn.hot{background:var(--scene);color:#04141c;border-color:var(--scene)}
+.btn:focus-visible,.pad:focus-visible,.seg button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:wait}
+
+/* faceplate */
+.face{background:var(--panel);color:#e9ecf1;background-image:linear-gradient(180deg,#1d2027,#121419)}
+.face p{color:#aab2bf}
+.top{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:clamp(20px,4vw,56px);align-items:start}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 10px}
+.lcd{display:flex;align-items:center;gap:8px;background:#06080b;border:1px solid #2c313b;border-radius:10px;padding:4px 6px 4px 14px}
+.lcd label{font:600 14px "Chakra Petch";color:#7c8696}
+.lcd input{width:84px;height:40px;background:transparent;border:0;color:var(--scene);font:700 30px "Chakra Petch";text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:44px;min-width:52px;border-radius:8px;border:1px solid #333845;background:#1b1e25;color:#cfd5de;cursor:pointer}
+.chips button[aria-pressed=true]{border-color:var(--scene);color:var(--scene)}
+#status{min-height:26px;font-size:15px;color:#cfd5de}
+.banks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid{gap:7px}.bank h3{font-size:15px;color:#8a93a1;font-weight:600;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pad{--c:var(--scene);min-height:96px;border-radius:10px;border:1px solid #30353f;background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--c) 28%,transparent),#22262e 70%);color:#e9ecf1;padding:7px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--c) 70%,transparent),0 2px 0 #08090c}
+.pad b{font:700 13px "Chakra Petch";color:var(--c)}
+.pad span{font-size:13px;line-height:1.2;hyphens:auto}
+.pad.on{background:color-mix(in srgb,var(--c) 85%,#000);color:#05070a;box-shadow:0 0 24px color-mix(in srgb,var(--c) 70%,transparent)}
+.pad.on b{color:#05070a}
+.pad.drum{--c:var(--drum)}.pad.rel{--c:var(--rel)}
+@media (prefers-reduced-motion:no-preference){.pad{transition:background .12s,box-shadow .12s}}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin-top:12px;color:#aab2bf}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* device drawing */
+.dev{background:#1a1c21;border-radius:22px;padding:18px;color:#e9ecf1;box-shadow:0 18px 40px -18px #000a,inset 0 1px 0 #ffffff14;min-width:860px}
+.dev-top{display:grid;grid-template-columns:170px minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.util{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.stick{grid-column:1/-1;height:74px;border-radius:12px;background:#111317;display:grid;place-items:center}
+.stick i{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6b7280,#1e2228);box-shadow:0 3px 6px #000}
+.ub{border-radius:6px;background:#2a2e37;font-size:13px;padding:6px 4px;text-align:center;line-height:1.1}
+.ub.key{outline:2px solid var(--scene);color:var(--scene)}
+.dpads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dp{--c:var(--scene);border-radius:8px;background:#2b2f38;border-bottom:3px solid var(--c);padding:6px;min-height:72px;display:flex;flex-direction:column;justify-content:space-between}
+.dp b{font:700 13px "Chakra Petch";color:#8f98a6}.dp span{font-size:13px;line-height:1.15}
+.dp.drum{--c:var(--drum)}.dp.rel{--c:var(--rel)}
+.knobs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px}
+.kn{text-align:center;font-size:13px;line-height:1.15}
+.kn i{display:block;width:46px;height:46px;margin:0 auto 5px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#5b616c,#22262d 70%);border:3px solid var(--c,#444);position:relative}
+.kn i::after{content:"";position:absolute;left:50%;top:4px;width:3px;height:12px;margin-left:-1.5px;background:#fff;border-radius:2px}
+.kn b{display:block;font:700 13px "Chakra Petch";color:#8f98a6}
+.kbd{position:relative;height:190px;margin-top:16px}
+.wk{position:absolute;top:0;bottom:0;background:linear-gradient(#fafafa,#e4e6ea);border:1px solid #9aa0a8;border-radius:0 0 6px 6px;color:#14161b;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 2px 8px;font-size:13px;line-height:1.1;text-align:center}
+.bk{position:absolute;top:0;height:58%;background:linear-gradient(#2b2e35,#0d0e11);border-radius:0 0 5px 5px;color:#fff;font-size:13px;line-height:1.05;display:flex;align-items:flex-end;justify-content:center;padding:0 1px 7px;text-align:center;z-index:2}
+.wk em,.bk em{font-style:normal;font-weight:700;display:block;margin-bottom:3px}
+.wk[data-c],.bk[data-c]{box-shadow:inset 0 -6px 0 var(--k)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:6px 0 14px}
+.seg button{min-height:44px;padding:0 16px;border:0;background:var(--card);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+/* booklet */
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:18px;counter-reset:s}
+.step{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,.9fr);gap:18px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.step::before{counter-increment:s;content:counter(s);font:700 32px "Chakra Petch";color:var(--scene);line-height:1}
+.step ul,.step ol{margin:0 0 10px;padding-left:20px}.step li{margin-bottom:4px}
+.sk{background:#14161b;color:#dde2ea;border-radius:12px;padding:14px;font-size:13px}
+.sk .bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sk .t{border:1px solid #3a3f4b;border-radius:6px;padding:4px 8px}
+.sk .t.hl{border-color:var(--scene);color:var(--scene);box-shadow:0 0 12px #19c3ff55}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
+.slots div{border:1px solid #333845;border-radius:5px;padding:4px;min-height:40px;line-height:1.15}
+.slots div b{color:var(--scene);display:block}
+.note{border-left:4px solid var(--drum);padding:8px 12px;background:light-dark(#fff6e3,#2a2110);border-radius:0 8px 8px 0;font-size:15px;margin-top:6px;max-width:70ch}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+.recipes{display:grid;gap:18px;margin-top:20px}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.tl{display:grid;gap:4px;margin:14px 0 12px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.tl .bx{height:30px;border-radius:5px;background:light-dark(#e3e6eb,#232730);font:600 13px "Chakra Petch";display:grid;place-items:center;color:var(--mute)}
+.tl .bx.drop{background:var(--ink);color:var(--bg)}
+.ev{display:grid;gap:4px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.ev div{border-radius:6px;padding:4px 8px;font-size:13px;line-height:1.2;color:#05070a;background:var(--c)}
+.rec ol{margin:0;padding-left:20px}
+.nav{display:flex;gap:18px;flex-wrap:nowrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+.nav a{white-space:nowrap;text-decoration:none;font-weight:600;font-size:15px;color:var(--mute)}
+.nav a:hover{color:var(--ink)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+pre{overflow-x:auto;background:#101216;color:#cfd5de;border-radius:10px;padding:14px;font-size:13px;max-height:280px}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:40px minmax(0,1fr)}.step .sk{grid-column:2}}
+@media(max-width:600px){.banks{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:minmax(0,1fr);padding:16px}.step .sk{grid-column:auto}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band face">
+ <div class="wrap top">
+  <div>
+   <h1>RMX for your MPK mini 3</h1>
+   <p style="margin-top:12px">Your MPK mini 3 becomes an RMX-style remix box beside the DDJ-FLX4: pads fire beat-length white-noise risers and drum hits through rekordbox's sampler, knobs sweep noise and filters, keys pick and fire Beat FX.</p>
+   <div class="ctrl">
+    <div class="lcd"><label for="bpm">BPM</label><input id="bpm" type="number" min="60" max="200" step="1" value="128" inputmode="numeric"></div>
+    <div class="chips" id="presets"></div>
+   </div>
+   <div class="ctrl">
+    <button class="btn hot" id="make">Render &amp; save sample pack (.zip)</button>
+    <button class="btn" id="csvBtn">Save rekordbox mapping (.csv)</button>
+   </div>
+   <div id="status" role="status">Tap a pad to hear it at this BPM. Tap again to stop.</div>
+  </div>
+  <div>
+   <div class="banks" id="banks"></div>
+   <div class="legend"><span><i style="background:var(--scene)"></i>Scene: risers and noise</span><span><i style="background:var(--drum)"></i>X-Pad: drum hits</span><span><i style="background:var(--rel)"></i>Release: exits and drops</span></div>
+  </div>
+ </div>
+</section>
+
+<nav class="nav scroll" aria-label="Sections"><a href="#map">Your controller</a><a href="#setup">Set it up</a><a href="#play">Play it</a><a href="#fix">Fixes</a><a href="#files">Files</a></nav>
+
+<section class="band" id="map"><div class="wrap">
+ <h2>Your MPK mini 3, mapped</h2>
+ <p>Keep the MPK on its factory <b>Program 1</b> with the octave at the middle (no octave lights). Press <b>PAD BANK</b> to flip the pads between Bank A and Bank B.</p>
+ <div class="seg" role="group" aria-label="Pad bank"><button data-b="A" aria-pressed="true">Pad Bank A</button><button data-b="B" aria-pressed="false">Pad Bank B</button></div>
+ <div class="scroll"><div class="dev">
+  <div class="dev-top">
+   <div class="util">
+    <div class="stick"><i></i></div>
+    <div class="ub">ARP</div><div class="ub">TAP</div>
+    <div class="ub key">PAD BANK</div><div class="ub">FULL LVL</div>
+    <div class="ub">OCT −</div><div class="ub">OCT +</div>
+   </div>
+   <div class="dpads" id="dpads"></div>
+   <div class="knobs" id="knobs"></div>
+  </div>
+  <div class="kbd" id="kbd"></div>
+ </div></div>
+ <div class="legend" style="color:var(--mute)"><span><i style="background:var(--scene)"></i>Beat FX type</span><span><i style="background:var(--rel)"></i>FX on / release</span><span><i style="background:var(--loop)"></i>Loops</span><span><i style="background:var(--drum)"></i>Color FX type</span><span><i style="background:var(--free)"></i>Free for your own MIDI Learn</span></div>
+</div></section>
+
+<section class="band" id="setup" style="padding-top:0"><div class="wrap">
+ <h2>Set it up once (about 15 minutes)</h2>
+ <ol class="steps">
+  <li class="step"><div>
+    <h3>Make your sample pack</h3>
+    <p>Type the BPM you usually play at the top of this page, then press <b>Render &amp; save sample pack</b>. Unzip it into a folder you'll keep, for example <code>Music\RMX pack 128</code>.</p>
+    <p>Risers are cut to exactly 4, 8 or 16 bars at that BPM, so they finish on the drop. If you play a different tempo for a whole set, render another pack.</p>
+   </div>
+   <div class="sk"><div class="bar"><span class="t">BPM 128</span>→<span class="t hl">Render &amp; save</span>→<span class="t">RMX pack 128.zip</span></div><div class="slots" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b>01</b>Noise Riser 4 bar</div><div><b>02</b>Noise Riser 8 bar</div><div><b>…</b></div><div><b>16</b>Sub Drop</div></div></div></li>
+
+  <li class="step"><div>
+    <h3>Reset the MPK to its factory map</h3>
+    <ul><li>If you ever changed its settings, open Akai’s free <b>MPK mini 3 Program Editor</b>, load <b>Program 1</b> with the factory values and send it to the keyboard.</li>
+    <li>Pads: <b>Note</b> mode, MIDI channel <b>10</b>. Bank A = notes 36–43, Bank B = 44–51.</li>
+    <li>Knobs: CC <b>70–77</b>, channel 1. Keys: channel 1, octave in the middle (lowest key = note 48).</li>
+    <li>Turn <b>ARP</b> off.</li></ul>
+   </div>
+   <div class="sk"><div class="bar"><span class="t">Program 1</span><span class="t">Pads ch 10</span><span class="t">Knobs CC 70–77</span><span class="t hl">ARP off</span></div><p style="margin:10px 0 0;color:#9aa2ae">These are the out-of-the-box settings. You only need the editor if you've changed them.</p></div></li>
+
+  <li class="step"><div>
+    <h3>Plug both in and open rekordbox</h3>
+    <ul><li>Connect the <b>FLX4</b> and the <b>MPK mini 3</b> to the laptop with USB (a powered hub is fine).</li>
+    <li>Open rekordbox in <b>PERFORMANCE</b> mode. The FLX4 unlocks performance mode on the free plan.</li>
+    <li>Click <b>MIDI</b> at the top right of rekordbox. In the device list, pick <b>MPK mini 3</b>.</li></ul>
+   </div>
+   <div class="sk"><div class="bar"><span class="t">EXPORT</span><span class="t">PERFORMANCE</span><span style="flex:1"></span><span class="t hl">MIDI</span><span class="t">⚙</span></div><div class="bar" style="margin-top:10px"><span class="t">DDJ-FLX4</span><span class="t hl">MPK mini 3</span></div></div></li>
+
+  <li class="step"><div>
+    <h3>Import the mapping file</h3>
+    <ul><li>In the MIDI window with <b>MPK mini 3</b> selected, click <b>IMPORT</b> and choose <code>MPK-mini-3-RMX.midi.csv</code>.</li>
+    <li>You now have the knobs, the keys' Beat FX and loop controls, and Shift + Release.</li>
+    <li>If rekordbox lists your MPK under a slightly different name, open the CSV in Notepad and change the first line to <code>@file,1,</code> followed by that exact name.</li></ul>
+    <p class="note">The function names are copied from AlphaTheta's own controller files, but I couldn't test this on real hardware. If a key does nothing after import, assign it with LEARN as in step 6. It takes about 5 seconds per control.</p>
+   </div>
+   <div class="sk"><div class="bar"><span class="t">DECK</span><span class="t">PAD</span><span class="t">FX</span><span class="t">SAMPLER</span><span class="t">MIXER</span></div><div class="bar" style="margin-top:10px"><span class="t">ADD</span><span class="t">DELETE</span><span class="t hl">IMPORT</span><span class="t">EXPORT</span></div></div></li>
+
+  <li class="step"><div>
+    <h3>Load the sampler, slots 1 to 16</h3>
+    <ul><li>Open the <b>SAMPLER</b> panel (the grid icon above the decks).</li>
+    <li>Drag files <b>01–16</b> from the pack into slots 1–16 in order. Files are numbered to match.</li>
+    <li>Set slots <b>14</b> (Noise Stutter) and <b>15</b> (White Noise Loop) to <b>LOOP</b>. Leave the rest as one-shots.</li>
+    <li>Turn <b>QUANTIZE</b> on (top of the screen) so pads land on the beat.</li>
+    <li>Save the bank: <b>SAMPLER ▸ bank menu ▸ Save</b> so it's there at every gig.</li></ul>
+   </div>
+   <div class="sk"><div class="slots" id="slotsk"></div></div></li>
+
+  <li class="step"><div>
+    <h3>Teach the pads with MIDI LEARN</h3>
+    <ol><li>MIDI window ▸ <b>SAMPLER</b> tab ▸ <b>ADD</b> ▸ pick <b>Slot 1</b> (play).</li>
+    <li>Click <b>LEARN</b> and tap MPK pad 1 on <b>Bank A</b>.</li>
+    <li>Repeat for slots 2–8 on pads 2–8, then press <b>PAD BANK</b> and do slots 9–16 on Bank B's pads.</li>
+    <li>Add <b>Sampler volume</b> and LEARN knob <b>K4</b>.</li></ol>
+    <p>Close the window to save. Then click <b>EXPORT</b> to keep a backup of your finished map.</p>
+   </div>
+   <div class="sk"><div class="bar"><span class="t">SAMPLER</span>›<span class="t">ADD</span>›<span class="t">Slot 1</span>›<span class="t hl">LEARN</span>›<span class="t">tap pad 1</span></div><p style="margin:10px 0 0;color:#9aa2ae">The MIDI IN column should now read 9924 for pad 1 (channel 10, note 36).</p></div></li>
+
+  <li class="step"><div>
+    <h3>Point the FX at the master</h3>
+    <ul><li>In the <b>BEAT FX</b> panel on screen, set the channel to <b>MASTER</b>. That makes key FX hit the whole mix like an RMX.</li>
+    <li>Pick <b>NOISE</b> as the Sound Color FX (or press key G# once). The FLX4's CFX knobs and MPK K1/K2 then add white noise per channel.</li>
+    <li>In the sampler, route the sampler output so it goes to the master, not only headphones.</li></ul>
+   </div>
+   <div class="sk"><div class="bar"><span class="t">BEAT FX</span><span class="t">ECHO ▾</span><span class="t">1/2 beat</span><span class="t hl">CH: MASTER</span></div><div class="bar" style="margin-top:10px"><span class="t">CFX</span><span class="t hl">NOISE</span><span class="t">FILTER</span><span class="t">SPACE</span></div></div></li>
+
+  <li class="step"><div>
+    <h3>Soundcheck</h3>
+    <ul><li>Play a track. Tap pad 1: a 4-bar riser starts on the next beat.</li>
+    <li>Turn K1 right: white noise swells on channel 1.</li>
+    <li>Press C (ECHO), then C#: echo on the master. Press C# again: off.</li>
+    <li>Bank B, pad 1: a kick should hit exactly on the beat.</li></ul>
+   </div>
+   <div class="sk"><div class="bar"><span class="t hl">Pad 1 ✓</span><span class="t hl">K1 ✓</span><span class="t hl">C + C# ✓</span><span class="t hl">Kick ✓</span></div></div></li>
+ </ol>
+</div></section>
+
+<section class="band" id="play" style="padding-top:0"><div class="wrap">
+ <h2>Play it: RMX moves on the MPK</h2>
+ <p>Count in bars from the drop. Every riser in the pack ends exactly on a bar line, so start it that many bars before the drop and it finishes on the "one".</p>
+ <div class="recipes" id="recipes"></div>
+</div></section>
+
+<section class="band" id="fix" style="padding-top:0"><div class="wrap">
+ <h2>If something's off</h2>
+ <table class="stack"><thead><tr><th>What happens</th><th>Why</th><th>Do this</th></tr></thead><tbody id="fixes"></tbody></table>
+</div></section>
+
+<section class="band" id="files" style="padding-top:0"><div class="wrap">
+ <h2>The mapping file</h2>
+ <p>This is the file that <b>Save rekordbox mapping</b> gives you. Each line ties one MPK control to a rekordbox function (MIDI code 9030 = note 48 on channel 1; B046 = CC 70).</p>
+ <div class="ctrl"><button class="btn" id="copyCsv" style="background:var(--ink);color:var(--bg)">Copy CSV</button></div>
+ <pre id="csvOut"></pre>
+</div></section>
+
+<script type="text/plain" id="csv">@file,1,MPK mini 3
+#name,function,type,input,deck1,deck2,deck3,deck4,output,deck1,deck2,deck3,deck4,option,comment
+,,,,,,,,,,,,,,
+# Knobs (MPK default CC70-77 on MIDI ch 1),,,,,,,,,,,,,,
+CFXParameterCH1,CFXParameterCH1,KnobSlider,B046,,,,,,,,,,Fast,K1 Color FX knob CH1 (NOISE / FILTER sweep)
+CFXParameterCH2,CFXParameterCH2,KnobSlider,B047,,,,,,,,,,Fast,K2 Color FX knob CH2 (NOISE / FILTER sweep)
+FX1-1,FX1-1,KnobSlider,B048,,,,,,,,,,Fast,K3 Beat FX depth (scene knob)
+LowEQ,LowEQ,KnobSlider,,B04A,B04B,,,,,,,,Fast,K5 / K6 Low EQ deck 1 / deck 2
+HighEQ,HighEQ,KnobSlider,,B04C,B04D,,,,,,,,Fast,K7 / K8 High EQ deck 1 / deck 2
+,,,,,,,,,,,,,,
+# Keys octave 1 - Beat FX (MPK default notes 48-59 on MIDI ch 1),,,,,,,,,,,,,,
+FX1-1Select.ECHO,ECHO,Button,9030,,,,,,,,,,,C  - Beat FX ECHO
+FX1-1On,FX1-1On,Button,9031,,,,,9031,,,,,,C# - Beat FX on/off
+FX1-1Select.SPIRAL,SPIRAL,Button,9032,,,,,,,,,,,D  - Beat FX SPIRAL
+FX1BeatDown,FX1BeatDown,Button,9033,,,,,,,,,,,D# - Beat FX beat length down
+FX1-1Select.REVERB,REVERB,Button,9034,,,,,,,,,,,E  - Beat FX REVERB
+FX1-1Select.ROLL,ROLL,Button,9035,,,,,,,,,,,F  - Beat FX ROLL
+FX1BeatUp,FX1BeatUp,Button,9036,,,,,,,,,,,F# - Beat FX beat length up
+FX1-1Select.FILTER,FILTER,Button,9037,,,,,,,,,,,G  - Beat FX FILTER
+CFX5On,CFX5On,Button,9038,,,,,,,,,,Fast,G# - Color FX NOISE select
+FX1-1Select.TRANS,TRANS,Button,9039,,,,,,,,,,,A  - Beat FX TRANS
+CFX6On,CFX6On,Button,903A,,,,,,,,,,Fast,A# - Color FX FILTER select
+FX1-1Select.FLANGER,FLANGER,Button,903B,,,,,,,,,,,B  - Beat FX FLANGER
+,,,,,,,,,,,,,,
+# Keys octave 2 - Loops (notes 60-63),,,,,,,,,,,,,,
+4BeatLoop,4BeatLoop,Button,,903C,903E,,,,,,,,Fast,C / D  - 4-beat loop deck 1 / deck 2
+ReloopExit,ReloopExit,Button,,903D,903F,,,,,,,,Fast,C# / D# - Reloop/Exit deck 1 / deck 2
+,,,,,,,,,,,,,,
+# Release (top C = Shift),,,,,,,,,,,,,,
+Shift,Shift,Button,9048,,,,,,,,,,RO,Top C - Shift
+FX1ReleaseFXOn,FX1-1On+Shift,Button,9031,,,,,,,,,,Fast,Shift + C# - Release FX</script>
+<script>
+{
+const SR=44100;
+const $=s=>document.querySelector(s);
+const PADS=[
+ {n:1,name:'Noise Riser',len:'4 bar',bars:4,cat:'scene',fn:'riser'},
+ {n:2,name:'Noise Riser',len:'8 bar',bars:8,cat:'scene',fn:'riser'},
+ {n:3,name:'Noise Riser',len:'16 bar',bars:16,cat:'scene',fn:'riser'},
+ {n:4,name:'Pitch Riser',len:'8 bar',bars:8,cat:'scene',fn:'pitch'},
+ {n:5,name:'Snare Build',len:'8 bar',bars:8,cat:'scene',fn:'build'},
+ {n:6,name:'Reverse Swell',len:'1 bar',bars:1,cat:'scene',fn:'swell'},
+ {n:7,name:'Noise Crash',len:'2 bar',bars:2,cat:'rel',fn:'crash'},
+ {n:8,name:'Downlifter',len:'4 bar',bars:4,cat:'rel',fn:'down'},
+ {n:9,name:'Kick',len:'hit',sec:.6,cat:'drum',fn:'kick'},
+ {n:10,name:'Clap',len:'hit',sec:.5,cat:'drum',fn:'clap'},
+ {n:11,name:'Snare',len:'hit',sec:.45,cat:'drum',fn:'snare'},
+ {n:12,name:'Closed Hat',len:'hit',sec:.2,cat:'drum',fn:'chat'},
+ {n:13,name:'Open Hat',len:'hit',sec:.7,cat:'drum',fn:'ohat'},
+ {n:14,name:'Noise Stutter',len:'1 bar loop',bars:1,cat:'scene',fn:'stutter',lvl:.6},
+ {n:15,name:'White Noise',len:'1 bar loop',bars:1,cat:'scene',fn:'wash',lvl:.45},
+ {n:16,name:'Sub Drop',len:'1 bar',bars:1,cat:'rel',fn:'sub'}];
+const KNOBS=[['K1','CH1 Color FX (noise)','var(--scene)'],['K2','CH2 Color FX (noise)','var(--scene)'],['K3','Beat FX depth','var(--rel)'],['K4','Sampler volume','var(--drum)'],
+ ['K5','Low EQ deck 1','var(--loop)'],['K6','Low EQ deck 2','var(--loop)'],['K7','High EQ deck 1','var(--loop)'],['K8','High EQ deck 2','var(--loop)']];
+const KEYS={48:['ECHO','scene'],49:['FX ON','rel'],50:['SPIRAL','scene'],51:['BEAT −','rel'],52:['REVERB','scene'],53:['ROLL','scene'],54:['BEAT +','rel'],55:['FILTER','scene'],56:['NOISE','drum'],57:['TRANS','scene'],58:['CFX FILT','drum'],59:['FLANGER','scene'],
+ 60:['LOOP D1','loop'],61:['EXIT D1','loop'],62:['LOOP D2','loop'],63:['EXIT D2','loop'],72:['SHIFT','rel']};
+const RECIPES=[
+ {t:'The 8-bar white-noise build',n:9,ev:[[1,8,'scene','Pad 2: Noise Riser 8 bar'],[1,8,'drum','Turn K1 slowly right (noise on the playing deck)'],[5,8,'loop','K5: ease the bass out'],[9,9,'rel','Drop: K1 back, K5 back']],
+  steps:['Find the drop and count back 8 bars. On the downbeat, tap <b>pad 2</b> (Bank A).','Over those 8 bars, turn <b>K1</b> (or K2 for deck 2) slowly clockwise so the track itself fills with noise as the riser climbs.','For the last 4 bars, roll the bass off with <b>K5</b> (deck 1) or <b>K6</b> (deck 2).','On the drop, snap K1 and K5 back. The riser cuts off by itself exactly on the "one".']},
+ {t:'Stacked build-up: snare roll + riser',n:9,ev:[[1,8,'scene','Pad 5: Snare Build 8 bar'],[1,8,'scene','Pad 4: Pitch Riser 8 bar'],[5,8,'drum','K3 up: TRANS or ROLL'],[8,8,'rel','Pad 6 on bar 8'],[9,9,'rel','Drop']],
+  steps:['8 bars out, tap <b>pad 5</b> and <b>pad 4</b> on the same downbeat. They’re the same length, so they rise together.','At 4 bars out, press <b>A (TRANS)</b> or <b>F (ROLL)</b>, then <b>C#</b> to switch Beat FX on. Raise <b>K3</b> for more depth.','On the last bar, tap <b>pad 6</b> (Reverse Swell) for a sucked-in whoosh.','On the drop, press <b>C#</b> again to switch FX off.']},
+ {t:'White-noise wash transition',n:8,ev:[[1,7,'scene','Pad 15 loop on (Bank B pad 7)'],[1,7,'drum','K1 up on the outgoing deck'],[4,7,'loop','Bring in deck 2 under the noise'],[8,8,'rel','Pad 15 off']],
+  steps:['Press <b>G#</b> once to make sure Color FX is <b>NOISE</b>.','Bank B, <b>pad 7</b> starts a 1-bar white-noise loop on the master. Ride it with <b>K4</b> (sampler volume).','Turn K1 up on the outgoing deck while you blend in the new track. It hides the mix under noise.','Tap pad 7 again to stop the loop on a bar line, and bring K1 back to centre.']},
+ {t:'X-Pad drums over the mix',n:4,ev:[[1,4,'drum','Bank B: pad 1 kick on every beat'],[1,4,'drum','Pad 2 clap on beats 2 and 4'],[3,4,'drum','Pad 4 hats on the off-beats'],[4,4,'rel','Pad 3 snare fill']],
+  steps:['Press <b>PAD BANK</b> to Bank B. With QUANTIZE on, the hits snap to the grid.','Kick on pad 1, clap on pad 2, snare on pad 3, closed hat on pad 4, open hat on pad 5.','For an RMX-style drum roll: hold <b>F (ROLL)</b> + <b>C#</b>, tap a drum pad, and change the roll speed with D# / F#.','Pad 6 (Noise Stutter) gives a gated 16th-note noise roll. Loop it for a bar, then cut it.']},
+ {t:'Release: get out of a track cleanly',n:4,ev:[[1,2,'scene','C: ECHO + C# on'],[2,3,'loop','Pull the channel fader down'],[3,3,'rel','Pad 8: Downlifter'],[4,4,'rel','Pad 7 crash + Bank B pad 8 sub drop on the next track']],
+  steps:['Press <b>C</b> (ECHO) and <b>C#</b>, then pull the outgoing channel fader down. The echo tail keeps ringing out.','Or hold the top <b>C (SHIFT)</b> and tap <b>C#</b> to fire rekordbox’s <b>Release FX</b>.','Tap <b>pad 8</b> (Downlifter) as the old track leaves.','Land the new track with <b>pad 7</b> (Noise Crash) plus the <b>Sub Drop</b> on Bank B pad 8.']}];
+const FIXES=[
+ ['No MIDI button in rekordbox','The FLX4 isn’t connected, or you’re in EXPORT mode','Plug in the FLX4 first and switch to PERFORMANCE mode. MIDI mapping needs a connected device that unlocks performance mode.'],
+ ['Import works but some keys do nothing','A function name differs in your rekordbox version','Delete that row in the MIDI window, ADD the function from the FX/DECK tab, then LEARN by pressing the key.'],
+ ['Keys trigger the wrong things','The MPK is shifted an octave','Press OCT − or OCT + until the octave lights are off. The lowest C must send note 48.'],
+ ['A knob jumps when you touch it','MPK knobs send their own stored position','Before a set, sweep K5–K8 to the middle once with the decks paused.'],
+ ['Riser ends a bit early or late','The track’s BPM differs from the pack’s BPM','Render a pack at your set’s BPM, or turn on SYNC for that sampler slot so rekordbox stretches it.'],
+ ['Pads fire late','Quantize is off, or the audio buffer is large','Turn QUANTIZE on. In Preferences ▸ Audio, set the buffer to 5–10 ms for the FLX4.'],
+ ['Samples only in headphones','The sampler is sent to cue only','Raise the sampler volume (K4) and check the sampler output goes to the master.']];
+
+/* ---------- render UI ---------- */
+const padHTML=(p,cls)=>`<button class="${cls} ${p.cat==='drum'?'drum':p.cat==='rel'?'rel':''}" data-n="${p.n}" aria-label="Preview ${p.name} ${p.len}"><b>${p.n>8?'B':'A'}${(p.n-1)%8+1}</b><span>${p.name}<br>${p.len}</span></button>`;
+const order=b=>[4,5,6,7,0,1,2,3].map(i=>PADS[b*8+i]);
+$('#banks').innerHTML=['A','B'].map((b,i)=>`<div class="bank"><h3>Bank ${b} (press PAD BANK)</h3><div class="grid">${order(i).map(p=>padHTML(p,'pad')).join('')}</div></div>`).join('');
+$('#knobs').innerHTML=[0,1,2,3,4,5,6,7].map(i=>`<div class="kn"><i style="--c:${KNOBS[i][2]}"></i><b>${KNOBS[i][0]}</b>${KNOBS[i][1]}</div>`).join('');
+const drawDev=b=>{$('#dpads').innerHTML=order(b==='A'?0:1).map(p=>`<div class="dp ${p.cat==='drum'?'drum':p.cat==='rel'?'rel':''}"><b>PAD ${(p.n-1)%8+1}</b><span>${p.name} ${p.len==='hit'?'':p.len}</span></div>`).join('')};
+drawDev('A');
+for(const btn of document.querySelectorAll('.seg button'))btn.addEventListener('click',()=>{for(const x of document.querySelectorAll('.seg button'))x.setAttribute('aria-pressed',x===btn);drawDev(btn.dataset.b)});
+{const W=[48,50,52,53,55,57,59,60,62,64,65,67,69,71,72],ww=100/15;let h='';
+ W.forEach((n,i)=>{const k=KEYS[n];h+=`<div class="wk" style="left:${i*ww}%;width:${ww}%;${k?`--k:var(--${k[1]})`:'--k:var(--free)'}" data-c><em>${k?k[0]:'free'}</em>${n}</div>`});
+ W.forEach((n,i)=>{if([0,1,3,4,5,7,8,10,11,12].includes(i)){const b=n+1,k=KEYS[b];h+=`<div class="bk" style="left:${(i+1)*ww-ww*.32}%;width:${ww*.64}%;${k?`--k:var(--${k[1]})`:'--k:var(--free)'}" data-c><span><em>${k?k[0]:'free'}</em>${b}</span></div>`}});
+ $('#kbd').innerHTML=h}
+$('#slotsk').innerHTML=PADS.map(p=>`<div><b>${String(p.n).padStart(2,'0')}</b>${p.name}${p.n===14||p.n===15?' ⟳':''}</div>`).join('');
+const C={scene:'var(--scene)',drum:'var(--drum)',rel:'var(--rel)',loop:'var(--loop)'};
+$('#recipes').innerHTML=RECIPES.map(r=>`<article class="rec"><h3>${r.t}</h3>
+ <div class="tl" style="--n:${r.n}">${Array.from({length:r.n},(_,i)=>`<div class="bx ${i===r.n-1&&r.n>=8?'drop':''}">${i===r.n-1&&r.n>=8?'DROP':'bar '+(i+1)}</div>`).join('')}</div>
+ <div class="ev" style="--n:${r.n}">${r.ev.map(e=>`<div style="grid-column:${e[0]}/${e[1]+1};--c:${C[e[2]]}">${e[3]}</div>`).join('')}</div>
+ <ol style="margin-top:14px">${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol></article>`).join('');
+$('#fixes').innerHTML=FIXES.map(f=>`<tr><td><b>${f[0]}</b></td><td>${f[1]}</td><td>${f[2]}</td></tr>`).join('');
+const CSV=$('#csv').textContent.trim()+'\n';
+$('#csvOut').textContent=CSV;
+
+/* ---------- BPM ---------- */
+const bpmEl=$('#bpm');
+try{const s=localStorage.getItem('rmx-bpm');if(s)bpmEl.value=s}catch(e){}
+const getBpm=()=>Math.min(200,Math.max(60,Math.round(+bpmEl.value||128)));
+const setPress=()=>{for(const b of document.querySelectorAll('#presets button'))b.setAttribute('aria-pressed',+b.textContent===getBpm())};
+$('#presets').innerHTML=[120,124,126,128,132,140,174].map(v=>`<button>${v}</button>`).join('');
+$('#presets').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){bpmEl.value=e.target.textContent;bpmEl.dispatchEvent(new Event('change'))}});
+bpmEl.addEventListener('change',()=>{bpmEl.value=getBpm();try{localStorage.setItem('rmx-bpm',bpmEl.value)}catch(e){}cache.clear();setPress()});
+setPress();
+
+/* ---------- synthesis ---------- */
+const nbuf=sec=>{const b=new AudioBuffer({numberOfChannels:2,length:Math.max(1,Math.ceil(sec*SR)),sampleRate:SR});for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return b};
+const bq=(c,type,f,q)=>{const x=c.createBiquadFilter();x.type=type;x.frequency.setValueAtTime(f,0);x.Q.value=q;return x};
+const gn=(c,v)=>{const g=c.createGain();g.gain.setValueAtTime(v,0);return g};
+const nsrc=(c,buf,t)=>{const s=c.createBufferSource();s.buffer=buf;s.start(t||0);return s};
+const chain=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1]};
+const env=(p,t,peak,dec)=>{p.setValueAtTime(0,t);p.linearRampToValueAtTime(peak,t+.002);p.exponentialRampToValueAtTime(.0005,t+dec)};
+function riserLayer(c,o,T,amt){const hp=bq(c,'highpass',150,.7);hp.frequency.exponentialRampToValueAtTime(9000,T);const pk=bq(c,'peaking',500,1.2);pk.gain.value=9;pk.frequency.exponentialRampToValueAtTime(12000,T);
+ const g=gn(c,.02*amt);g.gain.exponentialRampToValueAtTime(amt,T-.01);g.gain.linearRampToValueAtTime(0,T);chain(nsrc(c,nbuf(T)),hp,pk,g,o)}
+function snareHit(c,o,t,v,pm,nb){const bp=bq(c,'bandpass',1900*pm,.8),g=c.createGain();env(g.gain,t,.9*v,.14);chain(nsrc(c,nb,t),bp,g,o);
+ const os=c.createOscillator();os.type='triangle';os.frequency.setValueAtTime(200*pm,t);os.frequency.exponentialRampToValueAtTime(140*pm,t+.08);const g2=c.createGain();env(g2.gain,t,.6*v,.09);chain(os,g2,o);os.start(t);os.stop(t+.2)}
+const SY={
+ riser:(c,o,T)=>riserLayer(c,o,T,1),
+ pitch:(c,o,T)=>{riserLayer(c,o,T,.45);const lp=bq(c,'lowpass',500,2);lp.frequency.exponentialRampToValueAtTime(12000,T);const g=gn(c,.01);g.gain.exponentialRampToValueAtTime(.28,T-.01);g.gain.linearRampToValueAtTime(0,T);chain(lp,g,o);
+  for(const d of[-14,0,14]){const os=c.createOscillator();os.type='sawtooth';os.detune.value=d;os.frequency.setValueAtTime(110,0);os.frequency.exponentialRampToValueAtTime(1760,T);os.connect(lp);os.start(0);os.stop(T)}},
+ build:(c,o,T,beat)=>{const nb=nbuf(.3),hp=bq(c,'highpass',80,.7);hp.frequency.exponentialRampToValueAtTime(1200,T);hp.connect(o);const bar=beat*4,div=[4,4,8,8,16,16,16,32];
+  div.forEach((d,b)=>{for(let k=0;k<d;k++){const t=b*bar+k*bar/d,x=t/T;snareHit(c,hp,t,.3+.7*x,1+x*.8,nb)}})},
+ swell:(c,o,T)=>{const lp=bq(c,'lowpass',300,1);lp.frequency.exponentialRampToValueAtTime(14000,T);const g=gn(c,.001);g.gain.exponentialRampToValueAtTime(.95,T-.005);g.gain.linearRampToValueAtTime(0,T);chain(nsrc(c,nbuf(T)),lp,g,o)},
+ crash:(c,o,T)=>{const hp=bq(c,'highpass',2500,.5),g=c.createGain();env(g.gain,0,1,T);chain(nsrc(c,nbuf(T)),hp,g,o);
+  const os=c.createOscillator();os.frequency.setValueAtTime(90,0);os.frequency.exponentialRampToValueAtTime(40,.4);const g2=c.createGain();env(g2.gain,0,.9,.7);chain(os,g2,o);os.start(0);os.stop(1)},
+ down:(c,o,T)=>{const bp=bq(c,'bandpass',9000,1.4);bp.frequency.exponentialRampToValueAtTime(120,T);const g=gn(c,1);g.gain.exponentialRampToValueAtTime(.001,T);chain(nsrc(c,nbuf(T)),bp,g,o);
+  const os=c.createOscillator();os.frequency.setValueAtTime(220,0);os.frequency.exponentialRampToValueAtTime(35,T*.6);const g2=gn(c,.5);g2.gain.exponentialRampToValueAtTime(.001,T*.6);chain(os,g2,o);os.start(0);os.stop(T)},
+ kick:(c,o,T)=>{const os=c.createOscillator();os.frequency.setValueAtTime(160,0);os.frequency.exponentialRampToValueAtTime(42,.13);const g=c.createGain();env(g.gain,0,1,.5);chain(os,g,o);os.start(0);os.stop(T);
+  const hp=bq(c,'highpass',3000,.7),g2=c.createGain();env(g2.gain,0,.35,.012);chain(nsrc(c,nbuf(.05)),hp,g2,o)},
+ clap:(c,o,T)=>{const nb=nbuf(.5);[0,.011,.022,.033].forEach((t,i)=>{const bp=bq(c,'bandpass',1250,1.1),g=c.createGain();env(g.gain,t,.9,i===3?.22:.012);chain(nsrc(c,nb,t),bp,g,o)})},
+ snare:(c,o,T)=>snareHit(c,o,0,1,1,nbuf(.4)),
+ chat:(c,o,T)=>{const hp=bq(c,'highpass',7500,.7),g=c.createGain();env(g.gain,0,.8,.05);chain(nsrc(c,nbuf(.2)),hp,g,o)},
+ ohat:(c,o,T)=>{const hp=bq(c,'highpass',7000,.7),g=c.createGain();env(g.gain,0,.7,.4);chain(nsrc(c,nbuf(.7)),hp,g,o)},
+ stutter:(c,o,T,beat)=>{const hp=bq(c,'highpass',800,.7),g=gn(c,0),s=beat/4;for(let i=0;i<16;i++){const t=i*s;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.8,t+.003);g.gain.setValueAtTime(.8,t+s*.55);g.gain.linearRampToValueAtTime(0,t+s*.55+.004)}chain(nsrc(c,nbuf(T)),hp,g,o)},
+ wash:(c,o,T)=>{const hp=bq(c,'highpass',400,.7);chain(nsrc(c,nbuf(T)),hp,gn(c,.6),o)},
+ sub:(c,o,T)=>{const os=c.createOscillator();os.frequency.setValueAtTime(75,0);os.frequency.exponentialRampToValueAtTime(28,T);const g=gn(c,1);g.gain.setValueAtTime(1,T*.5);g.gain.exponentialRampToValueAtTime(.001,T);chain(os,g,o);os.start(0);os.stop(T)}};
+const cache=new Map();
+async function render(p,bpm){const key=p.n+'@'+bpm;if(cache.has(key))return cache.get(key);
+ const beat=60/bpm,T=p.bars?p.bars*4*beat:p.sec,c=new OfflineAudioContext(2,Math.round(T*SR),SR),o=c.createGain();o.connect(c.destination);
+ SY[p.fn](c,o,T,beat);const buf=await c.startRendering();let pk=0;
+ for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}}
+ const k=pk>0?.89*(p.lvl||1)/pk:1;for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]*=k}
+ cache.set(key,buf);return buf}
+function wav(buf){const n=buf.length,ch=2,ab=new ArrayBuffer(44+n*ch*2),v=new DataView(ab),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,SR,true);v.setUint32(28,SR*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
+ const L=buf.getChannelData(0),R=buf.getChannelData(1);let o=44;for(let i=0;i<n;i++){for(const d of[L,R]){const s=Math.max(-1,Math.min(1,d[i]));v.setInt16(o,s<0?s*32768:s*32767,true);o+=2}}return new Uint8Array(ab)}
+const CRC=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0}return d=>{let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=t[(c^d[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
+function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ for(const f of files){const nm=enc.encode(f.name),crc=CRC(f.data),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(8,0,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,f.data.length,true);h.setUint32(22,f.data.length,true);h.setUint16(26,nm.length,true);
+  parts.push(h.buffer,nm,f.data);
+  const cd=new DataView(new ArrayBuffer(46));cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint16(14,0x21,true);cd.setUint32(16,crc,true);cd.setUint32(20,f.data.length,true);cd.setUint32(24,f.data.length,true);cd.setUint16(28,nm.length,true);cd.setUint32(42,off,true);
+  cen.push(cd.buffer,nm);off+=30+nm.length+f.data.length}
+ const cs=cen.reduce((a,b)=>a+b.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,e.buffer],{type:'application/zip'})}
+
+/* ---------- saving ---------- */
+let dl=null;const inClaude=!!(window.claude&&window.claude.use);
+if(inClaude)window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+async function save(filename,data){
+ if(dl){try{await dl.save({filename,data});return 'Saved '+filename+'.'}catch(e){return e&&e.code==='declined'?'Save cancelled.':'Could not save here ('+(e&&e.code||'error')+'). Open the page in a browser on your laptop and try again.'}}
+ if(inClaude)return 'Saving is still starting up. Try again in a few seconds.';
+ const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return 'Saved '+filename+' to your downloads.'}
+const status=$('#status');
+$('#make').addEventListener('click',async e=>{const btn=e.currentTarget,bpm=getBpm();btn.disabled=true;const files=[],dir=`RMX pack ${bpm} BPM/`;
+ try{for(const p of PADS){status.textContent=`Rendering ${p.n} of 16: ${p.name} ${p.len}…`;const b=await render(p,bpm);files.push({name:`${dir}${String(p.n).padStart(2,'0')} ${p.name} ${p.len.replace(' loop','')} ${bpm}bpm.wav`.replace(' hit',''),data:wav(b)})}
+  const z=zip(files);status.textContent=`Packed ${(z.size/1048576).toFixed(1)} MB. Saving…`;status.textContent=await save(`RMX pack ${bpm} BPM.zip`,z)}
+ catch(err){status.textContent='Rendering failed in this browser. Try Chrome or Edge on your laptop.'}
+ btn.disabled=false});
+$('#csvBtn').addEventListener('click',async()=>{status.textContent=await save('MPK-mini-3-RMX.midi.csv',CSV)});
+$('#copyCsv').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(CSV);e.target.textContent='Copied'}catch(_){e.target.textContent='Select the text below to copy'}setTimeout(()=>e.target.textContent='Copy CSV',2000)});
+
+/* ---------- preview ---------- */
+let ac=null,cur=null,curPad=null;
+const stop=()=>{if(cur){try{cur.stop()}catch(_){}cur=null}if(curPad)curPad.classList.remove('on');curPad=null};
+$('#banks').addEventListener('click',async e=>{const el=e.target.closest('.pad');if(!el)return;const was=curPad===el;stop();if(was){status.textContent='Stopped.';return}
+ try{ac=ac||new AudioContext();await ac.resume();const p=PADS[+el.dataset.n-1];curPad=el;el.classList.add('on');status.textContent=`Rendering ${p.name}…`;
+  const b=await render(p,getBpm());if(curPad!==el)return;const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.onended=()=>{if(cur===s){stop();status.textContent='Tap a pad to hear it.'}};s.start();cur=s;
+  status.textContent=`Playing ${p.name} ${p.len} at ${getBpm()} BPM (${b.duration.toFixed(1)} s). Tap again to stop.`}
+ catch(err){stop();status.textContent='Audio preview is blocked in this view. You can still render and save the pack.'}});
+}
+</script>
+</body>
+</html>

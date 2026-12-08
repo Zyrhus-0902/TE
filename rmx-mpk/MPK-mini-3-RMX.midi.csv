@@ -1,0 +1,31 @@
+@file,1,MPK mini 3
+#name,function,type,input,deck1,deck2,deck3,deck4,output,deck1,deck2,deck3,deck4,option,comment
+,,,,,,,,,,,,,,
+# Knobs (MPK default CC70-77 on MIDI ch 1),,,,,,,,,,,,,,
+CFXParameterCH1,CFXParameterCH1,KnobSlider,B046,,,,,,,,,,Fast,K1 Color FX knob CH1 (NOISE / FILTER sweep)
+CFXParameterCH2,CFXParameterCH2,KnobSlider,B047,,,,,,,,,,Fast,K2 Color FX knob CH2 (NOISE / FILTER sweep)
+FX1-1,FX1-1,KnobSlider,B048,,,,,,,,,,Fast,K3 Beat FX depth (scene knob)
+LowEQ,LowEQ,KnobSlider,,B04A,B04B,,,,,,,,Fast,K5 / K6 Low EQ deck 1 / deck 2
+HighEQ,HighEQ,KnobSlider,,B04C,B04D,,,,,,,,Fast,K7 / K8 High EQ deck 1 / deck 2
+,,,,,,,,,,,,,,
+# Keys octave 1 - Beat FX (MPK default notes 48-59 on MIDI ch 1),,,,,,,,,,,,,,
+FX1-1Select.ECHO,ECHO,Button,9030,,,,,,,,,,,C  - Beat FX ECHO
+FX1-1On,FX1-1On,Button,9031,,,,,9031,,,,,,C# - Beat FX on/off
+FX1-1Select.SPIRAL,SPIRAL,Button,9032,,,,,,,,,,,D  - Beat FX SPIRAL
+FX1BeatDown,FX1BeatDown,Button,9033,,,,,,,,,,,D# - Beat FX beat length down
+FX1-1Select.REVERB,REVERB,Button,9034,,,,,,,,,,,E  - Beat FX REVERB
+FX1-1Select.ROLL,ROLL,Button,9035,,,,,,,,,,,F  - Beat FX ROLL
+FX1BeatUp,FX1BeatUp,Button,9036,,,,,,,,,,,F# - Beat FX beat length up
+FX1-1Select.FILTER,FILTER,Button,9037,,,,,,,,,,,G  - Beat FX FILTER
+CFX5On,CFX5On,Button,9038,,,,,,,,,,Fast,G# - Color FX NOISE select
+FX1-1Select.TRANS,TRANS,Button,9039,,,,,,,,,,,A  - Beat FX TRANS
+CFX6On,CFX6On,Button,903A,,,,,,,,,,Fast,A# - Color FX FILTER select
+FX1-1Select.FLANGER,FLANGER,Button,903B,,,,,,,,,,,B  - Beat FX FLANGER
+,,,,,,,,,,,,,,
+# Keys octave 2 - Loops (notes 60-63),,,,,,,,,,,,,,
+4BeatLoop,4BeatLoop,Button,,903C,903E,,,,,,,,Fast,C / D  - 4-beat loop deck 1 / deck 2
+ReloopExit,ReloopExit,Button,,903D,903F,,,,,,,,Fast,C# / D# - Reloop/Exit deck 1 / deck 2
+,,,,,,,,,,,,,,
+# Release (top C = Shift),,,,,,,,,,,,,,
+Shift,Shift,Button,9048,,,,,,,,,,RO,Top C - Shift
+FX1ReleaseFXOn,FX1-1On+Shift,Button,9031,,,,,,,,,,Fast,Shift + C# - Release FX
