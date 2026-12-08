@@ -26,6 +26,6 @@ FX1-1Select.FLANGER,FLANGER,Button,903B,,,,,,,,,,,B  - Beat FX FLANGER
 4BeatLoop,4BeatLoop,Button,,903C,903E,,,,,,,,Fast,C / D  - 4-beat loop deck 1 / deck 2
 ReloopExit,ReloopExit,Button,,903D,903F,,,,,,,,Fast,C# / D# - Reloop/Exit deck 1 / deck 2
 ,,,,,,,,,,,,,,
-# Release (top C = Shift),,,,,,,,,,,,,,
-Shift,Shift,Button,9048,,,,,,,,,,RO,Top C - Shift
+# Release (B4 = Shift; top C is kept free for the RMX Hub synth toggle),,,,,,,,,,,,,,
+Shift,Shift,Button,9047,,,,,,,,,,RO,B (note 71) - Shift
 FX1ReleaseFXOn,FX1-1On+Shift,Button,9031,,,,,,,,,,Fast,Shift + C# - Release FX

@@ -16,7 +16,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#eef0f3,#0d0f13);--ink:light-dark(#14161b,#e9ecf1);--mute:light-dark(#5a606b,#9aa2ae);
 --panel:#17191f;--panel2:#20232b;--line:light-dark(#d3d7de,#262a33);--card:light-dark(#fff,#151820);
---scene:#19c3ff;--drum:#ffb020;--rel:#ff4d6d;--loop:#9b7bff;--free:#5d6573}
+--scene:#19c3ff;--drum:#ffb020;--rel:#ff4d6d;--loop:#9b7bff;--free:#5d6573;--syn:#14161b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -110,6 +110,7 @@ th{font-weight:600;color:var(--mute)}
 .ev{display:grid;gap:4px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
 .ev div{border-radius:6px;padding:4px 8px;font-size:13px;line-height:1.2;color:#05070a;background:var(--c)}
 .rec ol{margin:0;padding-left:20px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:18px 0 6px}.fb{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font:600 15px "Chakra Petch";display:flex;flex-direction:column;justify-content:center}.fb small{font:13px Inter,sans-serif;color:var(--mute);margin-top:2px}.fb.hub{background:var(--scene);color:#04141c;border-color:var(--scene)}.fb.hub small{color:#04313f}.fa{display:grid;place-items:center;font-size:20px;color:var(--mute)}
 .nav{display:flex;gap:18px;flex-wrap:nowrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
 .nav a{white-space:nowrap;text-decoration:none;font-weight:600;font-size:15px;color:var(--mute)}
 .nav a:hover{color:var(--ink)}
@@ -145,7 +146,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  </div>
 </section>
 
-<nav class="nav scroll" aria-label="Sections"><a href="#map">Your controller</a><a href="#setup">Set it up</a><a href="#play">Play it</a><a href="#fix">Fixes</a><a href="#files">Files</a></nav>
+<nav class="nav scroll" aria-label="Sections"><a href="#map">Your controller</a><a href="#setup">Set it up</a><a href="#play">Play it</a><a href="#hub">Synth &amp; your samples</a><a href="#fix">Fixes</a><a href="#files">Files</a></nav>
 
 <section class="band" id="map"><div class="wrap">
  <h2>Your MPK mini 3, mapped</h2>
@@ -164,7 +165,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </div>
   <div class="kbd" id="kbd"></div>
  </div></div>
- <div class="legend" style="color:var(--mute)"><span><i style="background:var(--scene)"></i>Beat FX type</span><span><i style="background:var(--rel)"></i>FX on / release</span><span><i style="background:var(--loop)"></i>Loops</span><span><i style="background:var(--drum)"></i>Color FX type</span><span><i style="background:var(--free)"></i>Free for your own MIDI Learn</span></div>
+ <div class="legend" style="color:var(--mute)"><span><i style="background:var(--scene)"></i>Beat FX type</span><span><i style="background:var(--rel)"></i>FX on / release</span><span><i style="background:var(--loop)"></i>Loops</span><span><i style="background:var(--drum)"></i>Color FX type</span><span><i style="background:var(--free)"></i>Free for your own MIDI Learn</span><span><i style="background:var(--syn);outline:1px solid #888"></i>RMX Hub: keys to synth</span></div>
 </div></section>
 
 <section class="band" id="setup" style="padding-top:0"><div class="wrap">
@@ -248,6 +249,41 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  <div class="recipes" id="recipes"></div>
 </div></section>
 
+<section class="band" id="hub" style="padding-top:0"><div class="wrap">
+ <h2>Synth, arp and your own samples: RMX Hub</h2>
+ <p>rekordbox can’t host a synth, and Windows lets only one program read the MPK at a time. So the <b>RMX Hub</b> app runs in Chrome or Edge, reads the MPK, plays the synth and your dropped samples itself, and passes every RMX control on to rekordbox through a virtual MIDI cable.</p>
+ <div class="flow"><div class="fb">MPK mini 3<small>USB</small></div><div class="fa">→</div><div class="fb hub">RMX Hub<small>Chrome / Edge on your laptop: synth, arp, drop pads</small></div><div class="fa">→</div><div class="fb">loopMIDI port “RMX Hub”<small>FX keys, knobs, Bank A pads</small></div><div class="fa">→</div><div class="fb">rekordbox<small>mapping: RMX-Hub.midi.csv</small></div></div>
+ <div class="flow" style="margin-top:8px"><div class="fb hub">RMX Hub sound</div><div class="fa">→</div><div class="fb">Windows audio</div><div class="fa">→</div><div class="fb">DDJ-FLX4 output<small>shared with rekordbox (WASAPI)</small></div></div>
+ <div class="ctrl" style="align-items:center"><button class="btn hot" id="hubBtn">Get RMX Hub app (.html)</button><button class="btn" id="hubCsvBtn" style="background:var(--ink);color:var(--bg)">Save Hub mapping (.csv)</button><span id="hubNote" role="status" style="color:var(--mute);font-size:15px"></span></div>
+ <ol class="steps">
+  <li class="step"><div><h3>Install loopMIDI and make the port</h3><p>Install the free <a href="https://www.tobias-erichsen.de/software/loopmidi.html">loopMIDI</a>. Type <code>RMX Hub</code> as the port name and click <b>+</b>. Let it start with Windows.</p></div>
+   <div class="sk"><div class="bar"><span class="t">New port-name: RMX Hub</span><span class="t hl">+</span></div><div class="bar" style="margin-top:8px"><span class="t">RMX Hub · 0 data</span></div></div></li>
+  <li class="step"><div><h3>Let rekordbox share the FLX4</h3><p>rekordbox ▸ Preferences ▸ <b>Audio</b>: choose <b>DDJ-FLX4 WASAPI</b> instead of ASIO, so other apps can also play through the FLX4. In Windows sound settings make the <b>DDJ-FLX4</b> the output, or pick it in the Hub’s <b>Sound out</b> menu.</p></div>
+   <div class="sk"><div class="bar"><span class="t">Audio</span><span class="t hl">DDJ-FLX4 WASAPI</span><span class="t">Buffer 5–10 ms</span></div></div></li>
+  <li class="step"><div><h3>Start the Hub first, then rekordbox</h3><ul><li>Save <b>RMX-Hub.html</b> somewhere handy and double-click it (Chrome or Edge).</li><li>Press <b>Power on</b> and allow MIDI.</li><li>Check: <b>From MPK</b> = MPK mini 3 and <b>To rekordbox</b> = RMX Hub, both with green dots.</li><li>Now open rekordbox.</li></ul></div>
+   <div class="sk"><div class="bar"><span class="t">● From MPK: MPK mini 3</span><span class="t">● To rekordbox: RMX Hub</span><span class="t hl">KEYS: FX</span></div></div></li>
+  <li class="step"><div><h3>Map the Hub port in rekordbox</h3><ul><li>MIDI window ▸ choose <b>RMX Hub</b> (not MPK mini 3) ▸ <b>IMPORT</b> <code>RMX-Hub.midi.csv</code>.</li><li>Do the pad LEARN from setup step 6 on this device. Bank A goes to rekordbox’s sampler; Bank B fires the Hub’s drop pads (you can switch either bank in the Hub).</li></ul></div>
+   <div class="sk"><div class="bar"><span class="t">DDJ-FLX4</span><span class="t">MPK mini 3</span><span class="t hl">RMX Hub</span></div></div></li>
+  <li class="step"><div><h3>Design and save your sounds before the gig</h3><ul><li>Pick a starting preset: Festival Supersaw, House Chord Stab, Soft Pluck Arp, Warm Pad, Acid Line, Rolling Sub Bass, Chip Lead, Riser Hold, Trance Gate Arp.</li><li>Shape it with the oscillator, filter, envelope, modulation and effect sliders, type a name, press <b>Save</b>.</li><li><b>Export</b> backs your presets up to a file. <b>Import</b> loads them on another laptop.</li></ul></div>
+   <div class="sk"><div class="bar"><span class="t">◀</span><span class="t hl">My Big Lead</span><span class="t">▶</span><span class="t">Save</span><span class="t">Export</span></div></div></li>
+  <li class="step"><div><h3>Drop your own samples on the pads</h3><ul><li>Drag WAV or MP3 files from Explorer onto the Hub’s pads. 4 pages × 8 pads = 32 samples, kept between sessions.</li><li>Each pad: <b>One-shot</b>, <b>Hold to play</b> or <b>Loop on/off</b>, plus level, pitch and choke group (a new hit cuts others in the group, like open and closed hats).</li><li>Prefer beat-quantised hits? Drop the file on a <b>rekordbox sampler slot</b> instead. Any slot takes your own files.</li></ul></div>
+   <div class="sk"><div class="slots"><div><b>PAD 5</b>vocal chop</div><div><b>PAD 6</b>air horn</div><div><b>PAD 7</b>my loop ⟳</div><div><b>PAD 8</b>drop here</div><div><b>PAD 1</b>kick</div><div><b>PAD 2</b>clap</div><div><b>PAD 3</b>hat</div><div><b>PAD 4</b>impact</div></div></div></li>
+ </ol>
+ <h3 style="margin-top:28px;font-size:22px">Playing the synth in the middle of a set</h3>
+ <table class="stack"><thead><tr><th>Control</th><th>In KEYS: FX</th><th>In KEYS: SYNTH</th></tr></thead><tbody>
+  <tr><td><b>Top C</b></td><td>Switch to SYNTH</td><td>Switch back to FX</td></tr>
+  <tr><td><b>Keys 48–71</b></td><td>Beat FX, Color FX, loops, Shift</td><td>Play notes, chords or the arp</td></tr>
+  <tr><td><b>K1–K4</b></td><td>rekordbox (noise, FX depth, sampler)</td><td>rekordbox, unchanged</td></tr>
+  <tr><td><b>K5–K8</b></td><td>Low and high EQ</td><td>Cutoff, resonance, synth volume, arp rate</td></tr>
+  <tr><td><b>Joystick</b></td><td>Passed to rekordbox</td><td>Left/right bends pitch, up adds vibrato</td></tr>
+  <tr><td><b>Sustain pedal</b></td><td>Passed to rekordbox</td><td>Holds notes</td></tr></tbody></table>
+ <ul style="max-width:75ch;margin-top:16px">
+  <li><b>Stay in key:</b> set <b>Key (Camelot)</b> to the key rekordbox shows for the playing track (for example 8A). With <b>Key map: White keys = key</b>, every white key is in key, so nothing clashes.</li>
+  <li><b>One-finger chords:</b> set <b>Chord</b> to <b>Scale triads</b> or <b>Scale 7ths</b>. Each key then plays the right chord for that key.</li>
+  <li><b>Arpeggiator:</b> tick <b>Arp on</b>, pick a pattern, rate (1/4 to 1/32), octaves, gate and swing. Type the track’s BPM or tap it. Start the arp on a downbeat so it locks with the beat. <b>Latch</b> keeps it running after you let go.</li>
+  <li><b>Keep the MPK’s own ARP off</b>; the Hub’s arp follows your BPM and chords.</li>
+  <li>The synth’s level doesn’t follow the FLX4 master knob: ride it with <b>K7</b> in SYNTH mode.</li></ul>
+</div></section>
 <section class="band" id="fix" style="padding-top:0"><div class="wrap">
  <h2>If something's off</h2>
  <table class="stack"><thead><tr><th>What happens</th><th>Why</th><th>Do this</th></tr></thead><tbody id="fixes"></tbody></table>
@@ -288,8 +324,39 @@ FX1-1Select.FLANGER,FLANGER,Button,903B,,,,,,,,,,,B  - Beat FX FLANGER
 4BeatLoop,4BeatLoop,Button,,903C,903E,,,,,,,,Fast,C / D  - 4-beat loop deck 1 / deck 2
 ReloopExit,ReloopExit,Button,,903D,903F,,,,,,,,Fast,C# / D# - Reloop/Exit deck 1 / deck 2
 ,,,,,,,,,,,,,,
-# Release (top C = Shift),,,,,,,,,,,,,,
-Shift,Shift,Button,9048,,,,,,,,,,RO,Top C - Shift
+# Release (B4 = Shift; top C is kept free for the RMX Hub synth toggle),,,,,,,,,,,,,,
+Shift,Shift,Button,9047,,,,,,,,,,RO,B (note 71) - Shift
+FX1ReleaseFXOn,FX1-1On+Shift,Button,9031,,,,,,,,,,Fast,Shift + C# - Release FX</script>
+<script type="text/plain" id="csvhub">@file,1,RMX Hub
+#name,function,type,input,deck1,deck2,deck3,deck4,output,deck1,deck2,deck3,deck4,option,comment
+,,,,,,,,,,,,,,
+# Knobs (MPK default CC70-77 on MIDI ch 1),,,,,,,,,,,,,,
+CFXParameterCH1,CFXParameterCH1,KnobSlider,B046,,,,,,,,,,Fast,K1 Color FX knob CH1 (NOISE / FILTER sweep)
+CFXParameterCH2,CFXParameterCH2,KnobSlider,B047,,,,,,,,,,Fast,K2 Color FX knob CH2 (NOISE / FILTER sweep)
+FX1-1,FX1-1,KnobSlider,B048,,,,,,,,,,Fast,K3 Beat FX depth (scene knob)
+LowEQ,LowEQ,KnobSlider,,B04A,B04B,,,,,,,,Fast,K5 / K6 Low EQ deck 1 / deck 2
+HighEQ,HighEQ,KnobSlider,,B04C,B04D,,,,,,,,Fast,K7 / K8 High EQ deck 1 / deck 2
+,,,,,,,,,,,,,,
+# Keys octave 1 - Beat FX (MPK default notes 48-59 on MIDI ch 1),,,,,,,,,,,,,,
+FX1-1Select.ECHO,ECHO,Button,9030,,,,,,,,,,,C  - Beat FX ECHO
+FX1-1On,FX1-1On,Button,9031,,,,,9031,,,,,,C# - Beat FX on/off
+FX1-1Select.SPIRAL,SPIRAL,Button,9032,,,,,,,,,,,D  - Beat FX SPIRAL
+FX1BeatDown,FX1BeatDown,Button,9033,,,,,,,,,,,D# - Beat FX beat length down
+FX1-1Select.REVERB,REVERB,Button,9034,,,,,,,,,,,E  - Beat FX REVERB
+FX1-1Select.ROLL,ROLL,Button,9035,,,,,,,,,,,F  - Beat FX ROLL
+FX1BeatUp,FX1BeatUp,Button,9036,,,,,,,,,,,F# - Beat FX beat length up
+FX1-1Select.FILTER,FILTER,Button,9037,,,,,,,,,,,G  - Beat FX FILTER
+CFX5On,CFX5On,Button,9038,,,,,,,,,,Fast,G# - Color FX NOISE select
+FX1-1Select.TRANS,TRANS,Button,9039,,,,,,,,,,,A  - Beat FX TRANS
+CFX6On,CFX6On,Button,903A,,,,,,,,,,Fast,A# - Color FX FILTER select
+FX1-1Select.FLANGER,FLANGER,Button,903B,,,,,,,,,,,B  - Beat FX FLANGER
+,,,,,,,,,,,,,,
+# Keys octave 2 - Loops (notes 60-63),,,,,,,,,,,,,,
+4BeatLoop,4BeatLoop,Button,,903C,903E,,,,,,,,Fast,C / D  - 4-beat loop deck 1 / deck 2
+ReloopExit,ReloopExit,Button,,903D,903F,,,,,,,,Fast,C# / D# - Reloop/Exit deck 1 / deck 2
+,,,,,,,,,,,,,,
+# Release (B4 = Shift; top C is kept free for the RMX Hub synth toggle),,,,,,,,,,,,,,
+Shift,Shift,Button,9047,,,,,,,,,,RO,B (note 71) - Shift
 FX1ReleaseFXOn,FX1-1On+Shift,Button,9031,,,,,,,,,,Fast,Shift + C# - Release FX</script>
 <script>
 {
@@ -315,7 +382,7 @@ const PADS=[
 const KNOBS=[['K1','CH1 Color FX (noise)','var(--scene)'],['K2','CH2 Color FX (noise)','var(--scene)'],['K3','Beat FX depth','var(--rel)'],['K4','Sampler volume','var(--drum)'],
  ['K5','Low EQ deck 1','var(--loop)'],['K6','Low EQ deck 2','var(--loop)'],['K7','High EQ deck 1','var(--loop)'],['K8','High EQ deck 2','var(--loop)']];
 const KEYS={48:['ECHO','scene'],49:['FX ON','rel'],50:['SPIRAL','scene'],51:['BEAT −','rel'],52:['REVERB','scene'],53:['ROLL','scene'],54:['BEAT +','rel'],55:['FILTER','scene'],56:['NOISE','drum'],57:['TRANS','scene'],58:['CFX FILT','drum'],59:['FLANGER','scene'],
- 60:['LOOP D1','loop'],61:['EXIT D1','loop'],62:['LOOP D2','loop'],63:['EXIT D2','loop'],72:['SHIFT','rel']};
+ 60:['LOOP D1','loop'],61:['EXIT D1','loop'],62:['LOOP D2','loop'],63:['EXIT D2','loop'],71:['SHIFT','rel'],72:['SYNTH ⇄ FX','syn']};
 const RECIPES=[
  {t:'The 8-bar white-noise build',n:9,ev:[[1,8,'scene','Pad 2: Noise Riser 8 bar'],[1,8,'drum','Turn K1 slowly right (noise on the playing deck)'],[5,8,'loop','K5: ease the bass out'],[9,9,'rel','Drop: K1 back, K5 back']],
   steps:['Find the drop and count back 8 bars. On the downbeat, tap <b>pad 2</b> (Bank A).','Over those 8 bars, turn <b>K1</b> (or K2 for deck 2) slowly clockwise so the track itself fills with noise as the riser climbs.','For the last 4 bars, roll the bass off with <b>K5</b> (deck 1) or <b>K6</b> (deck 2).','On the drop, snap K1 and K5 back. The riser cuts off by itself exactly on the "one".']},
@@ -326,8 +393,12 @@ const RECIPES=[
  {t:'X-Pad drums over the mix',n:4,ev:[[1,4,'drum','Bank B: pad 1 kick on every beat'],[1,4,'drum','Pad 2 clap on beats 2 and 4'],[3,4,'drum','Pad 4 hats on the off-beats'],[4,4,'rel','Pad 3 snare fill']],
   steps:['Press <b>PAD BANK</b> to Bank B. With QUANTIZE on, the hits snap to the grid.','Kick on pad 1, clap on pad 2, snare on pad 3, closed hat on pad 4, open hat on pad 5.','For an RMX-style drum roll: hold <b>F (ROLL)</b> + <b>C#</b>, tap a drum pad, and change the roll speed with D# / F#.','Pad 6 (Noise Stutter) gives a gated 16th-note noise roll. Loop it for a bar, then cut it.']},
  {t:'Release: get out of a track cleanly',n:4,ev:[[1,2,'scene','C: ECHO + C# on'],[2,3,'loop','Pull the channel fader down'],[3,3,'rel','Pad 8: Downlifter'],[4,4,'rel','Pad 7 crash + Bank B pad 8 sub drop on the next track']],
-  steps:['Press <b>C</b> (ECHO) and <b>C#</b>, then pull the outgoing channel fader down. The echo tail keeps ringing out.','Or hold the top <b>C (SHIFT)</b> and tap <b>C#</b> to fire rekordbox’s <b>Release FX</b>.','Tap <b>pad 8</b> (Downlifter) as the old track leaves.','Land the new track with <b>pad 7</b> (Noise Crash) plus the <b>Sub Drop</b> on Bank B pad 8.']}];
+  steps:['Press <b>C</b> (ECHO) and <b>C#</b>, then pull the outgoing channel fader down. The echo tail keeps ringing out.','Or hold <b>B (SHIFT, the key just below the top C)</b> and tap <b>C#</b> to fire rekordbox’s <b>Release FX</b>.','Tap <b>pad 8</b> (Downlifter) as the old track leaves.','Land the new track with <b>pad 7</b> (Noise Crash) plus the <b>Sub Drop</b> on Bank B pad 8.']}];
 const FIXES=[
+ ['Hub shows a red dot next to From MPK','rekordbox (or another app) opened the MPK first','Close rekordbox, reload the Hub and press Power on, then start rekordbox. In rekordbox, map the RMX Hub device, not the MPK.'],
+ ['Hub makes no sound while rekordbox plays','rekordbox holds the FLX4 exclusively (ASIO)','Set rekordbox Preferences ▸ Audio to DDJ-FLX4 WASAPI, then pick the DDJ-FLX4 in the Hub’s Sound out menu.'],
+ ['Hub sound comes out of the laptop speakers','Windows default output is the laptop','Choose the DDJ-FLX4 in the Hub’s Sound out menu (press Names to see device names).'],
+ ['Arp drifts from the track','The Hub BPM differs from the track BPM','Type the exact BPM from rekordbox’s deck display and restart the arp on a downbeat.'],
  ['No MIDI button in rekordbox','The FLX4 isn’t connected, or you’re in EXPORT mode','Plug in the FLX4 first and switch to PERFORMANCE mode. MIDI mapping needs a connected device that unlocks performance mode.'],
  ['Import works but some keys do nothing','A function name differs in your rekordbox version','Delete that row in the MIDI window, ADD the function from the FX/DECK tab, then LEARN by pressing the key.'],
  ['Keys trigger the wrong things','The MPK is shifted an octave','Press OCT − or OCT + until the octave lights are off. The lowest C must send note 48.'],
@@ -433,6 +504,10 @@ $('#make').addEventListener('click',async e=>{const btn=e.currentTarget,bpm=getB
  catch(err){status.textContent='Rendering failed in this browser. Try Chrome or Edge on your laptop.'}
  btn.disabled=false});
 $('#csvBtn').addEventListener('click',async()=>{status.textContent=await save('MPK-mini-3-RMX.midi.csv',CSV)});
+const hubMsg=m=>{status.textContent=m;const n=$('#hubNote');if(n)n.textContent=m};
+$('#hubCsvBtn').addEventListener('click',async()=>{hubMsg(await save('RMX-Hub.midi.csv',$('#csvhub').textContent.trim()+'\n'))});
+$('#hubBtn').addEventListener('click',async()=>{if(!inClaude){window.open('hub.html','_blank');return}
+ try{const r=await fetch('hub.html');if(!r.ok)throw 0;hubMsg(await save('RMX-Hub.html',await r.blob()))}catch(_){hubMsg('Couldn’t fetch the Hub here. It’s also in the rmx-mpk folder of your repo.')}});
 $('#copyCsv').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(CSV);e.target.textContent='Copied'}catch(_){e.target.textContent='Select the text below to copy'}setTimeout(()=>e.target.textContent='Copy CSV',2000)});
 
 /* ---------- preview ---------- */
