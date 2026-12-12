@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Phraselight — audio-reactive visuals for DJs</title>
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Phraselight">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-512.png">
 <style>
   :root{--bg:#07070c;--panel:rgba(14,14,22,.78);--line:rgba(255,255,255,.09);--txt:#e9e9f2;--dim:#8b8ba3;--acc:#7c5cff;--acc2:#20e3b2}
   *{box-sizing:border-box}
@@ -4667,8 +4674,45 @@ for(const el of [$('#panel'),$('#perf')]){
   el.onmouseenter=()=>overPanel=true; el.onmouseleave=()=>{ overPanel=false; showUI(); };
 }
 $('#uiBtn').onclick=()=>{ pinned=!pinned; $('#uiBtn').classList.toggle('on',pinned); pinned?showUI():hideUI(); };
-function fullscreen(){ if(window.VJDesktop) return VJDesktop.fullscreen(); if(!document.fullscreenElement) document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+/* fullscreen: the standard API where it exists (desktop, Android, iPad); iPhone Safari has none for pages,
+   so there it plays the visuals in the phone's own video player fullscreen, or suggests Add to Home Screen */
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const standalone=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone===true;
+function fullscreen(){
+  if(window.VJDesktop) return VJDesktop.fullscreen();
+  if(fsEl()){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); return; }
+  const el=document.documentElement, req=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(req){
+    const r=req.call(el,{navigationUI:'hide'});
+    if(r&&r.catch) r.catch(()=>phoneFullscreen());
+    return;
+  }
+  phoneFullscreen();
+}
+let fsVideo=null;
+function phoneFullscreen(){
+  if(standalone()){ hideUI(); toast('Full screen','tap the visuals for controls'); return; }
+  // iPhone: hand the live canvas to the native video player, which can go fullscreen
+  try{
+    if(!canvas.captureStream) throw 0;
+    const v=fsVideo||document.createElement('video');
+    if(!fsVideo){
+      v.muted=true; v.playsInline=true; v.setAttribute('playsinline',''); v.autoplay=true;
+      v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+      v.srcObject=canvas.captureStream(60); document.body.appendChild(v);
+      v.addEventListener('webkitendfullscreen',()=>{ v.srcObject&&v.srcObject.getTracks().forEach(t=>t.stop()); v.remove(); fsVideo=null; });
+      fsVideo=v;
+    }
+    const go=()=>{ if(v.webkitEnterFullscreen) v.webkitEnterFullscreen(); else throw 0; };
+    const pr=v.play(); if(pr&&pr.then) pr.then(go).catch(fsHelp); else go();
+  }catch(_){ fsHelp(); }
+}
+function fsHelp(){
+  if(fsVideo){ fsVideo.remove(); fsVideo=null; }
+  showErr('This phone doesn’t let web pages go full screen. For a clean full screen: tap Share → Add to Home Screen, then open Phraselight from the new icon.');
+}
 $('#fsBtn').onclick=fullscreen;
+if(standalone()) document.body.classList.add('standalone');
 canvas.ondblclick=fullscreen;
 
 function onKey(e){
