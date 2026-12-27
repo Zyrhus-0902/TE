@@ -719,7 +719,12 @@
   .vstats b{color:var(--txt);font-weight:600}
   button.cta{background:var(--acc2);border-color:var(--acc2);color:#000;font-weight:600}
   /* scene tab: the clip on screen */
-  .clipbox[hidden]{display:none}
+  .clipbox[hidden],.cinebox[hidden]{display:none}
+  .cinebox{margin:0 0 6px}.cinebox .grid2{margin:0 0 8px}.cine-int{margin:0 0 6px}
+  .is-cine .palrow{display:none}
+  .cq{display:flex;gap:8px;align-items:center;min-width:0}.cq output{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .tlbox{margin:8px 0 2px}.tlbox #tl{position:static;inset:auto;left:auto;opacity:1;display:block;width:100%;height:40px;border-radius:8px;background:rgba(255,255,255,.04);color:var(--acc);cursor:pointer}
+  .tlbox .small{margin-top:5px;min-height:1.4em}
   .cb-h{display:flex;gap:12px;align-items:center;margin:0 0 10px}
   .cb-th{flex:none;width:112px;aspect-ratio:16/9;border-radius:8px;background:#15171b center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
   .cb-meta{min-width:0;font-size:11.5px;line-height:1.55;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -1008,7 +1013,7 @@
     <div class="scope" role="group" aria-label="Apply parameter changes to"><span>Changes apply to</span><span class="seg"><button id="scopeScene" title="Sliders edit only the scene on screen; every scene remembers its own values">This scene</button><button id="scopeAll" title="Sliders set the value for every scene at once">All scenes</button></span><span class="sc-n" id="scopeName"></span></div>
     <div class="pane" data-pane="tune" role="tabpanel" aria-label="Tune">
       <div class="prows" data-rows="tune"></div>
-      <div class="prow sel"><label for="palette">Palette</label><select id="palette" title="Colour palette (O cycles)"></select></div>
+      <div class="prow sel palrow"><label for="palette">Palette</label><select id="palette" title="Colour palette (O cycles)"></select></div>
       <div class="row acts">
         <button id="randLook" title="New palette and a random mix of effects">Randomize look</button>
         <button id="resetAll" title="Reset every look, effect, scene and colour parameter, and remove all modulation">Reset all <span class="ar">→</span> scene defaults</button>
@@ -1060,6 +1065,12 @@
           <select id="clipEnergy" title="Smart mode in the Director matches this to the music"><option value="0">Calm</option><option value="1">Medium</option><option value="2">Intense</option></select>
         </div>
         <div class="row acts"><button id="clipCue" title="Add a cue point at the current position: drops jump to the cues in turn">Set cue</button><button id="clipCueClr" title="Remove this clip's cue points (drops then jump to the start)">Clear cues</button><button id="clipFreeze" title="Hold the frame while the screen is blacked out, then carry on">Freeze in blackout</button><button id="clipKeep" hidden title="Save this clip in the browser's private storage so it is still here after a reload">Save in browser</button></div>
+        <h3 class="sub">Picture</h3>
+      </div>
+      <div class="cinebox" id="cineBox" hidden>
+        <div class="grid2"><label for="look">Light</label><select id="look" title="The time of day and weather the scene starts from; the music moves it from there"><option value="golden">Golden hour</option><option value="blue">Blue hour</option><option value="storm">Storm</option><option value="moon">Moonlight</option></select></div>
+        <div class="vstats cine-int" id="cineInt" aria-live="off"></div>
+        <p class="small hint">Follows the structure of the music: builds gather the storm and push the camera in, drops cut and hit, breakdowns calm the sea. Quality is in Setup.</p>
         <h3 class="sub">Picture</h3>
       </div>
       <div class="prows" data-rows="scene"></div>
@@ -1121,7 +1132,7 @@
         <label>N</label>
         <select id="every"><option>4</option><option>8</option><option>16</option><option>32</option><option>64</option></select>
         <label>Pack</label>
-        <select id="pack"><option value="all">All scenes</option><option value="loops">Club VJ loops</option><option value="grids">Neon grids</option><option value="abstract">Abstract</option><option value="psych">Psychedelic</option><option value="land">Landscapes &amp; timelapses</option><option value="chars">Cyber characters</option><option value="video">Video clips</option><option value="nature+psych">Psychedelic + landscapes</option></select>
+        <select id="pack"><option value="all">All scenes</option><option value="cinematic">Cinematic</option><option value="loops">Club VJ loops</option><option value="grids">Neon grids</option><option value="abstract">Abstract</option><option value="psych">Psychedelic</option><option value="land">Landscapes &amp; timelapses</option><option value="chars">Cyber characters</option><option value="video">Video clips</option><option value="nature+psych">Psychedelic + landscapes</option></select>
       </div>
       <h3 class="sub">Drop blackout</h3>
       <div class="grid2">
@@ -1149,6 +1160,7 @@
         <button id="playBtn">⏯</button><span id="fileName" class="small"></span>
       </div>
       <div id="status">No audio yet</div>
+      <div class="tlbox"><canvas id="tl" title="Track structure: sections, drops (▼), tension (line). Click to jump"></canvas><div class="small" id="tlInfo"></div></div>
       <h3 class="sub">Video library <span class="small">— your own footage as scenes, up to 4K</span></h3>
       <div class="row" id="vidReconnectRow" hidden><button id="vidReconnect" class="cta" title="A linked folder needs the browser's permission again after a reload">Reconnect linked folder</button><span class="small" id="vidReconnectInfo"></span></div>
       <div class="row"><button id="vidFolder" title="Pick a folder of MP4, WebM or MOV clips. They are saved in this browser: back after a reload with no permission prompts">Add clips folder</button><button id="vidBtn" title="Add single clip files (you can also drag files or folders onto the window)">Add files</button></div>
@@ -1184,6 +1196,8 @@
         <select id="ui" title="Desktop interface (U)"><option value="glass">Dark Glass: pro panel</option><option value="galaxy">Midnight Galaxy: floating panel</option><option value="tech">Tech Innovation: control deck</option><option value="rave">Neon Rave: launchpad</option></select>
         <label>Quality</label>
         <select id="quality"><option value="0.5">Low</option><option value="0.75">Medium</option><option value="1">High</option><option value="2">Retina</option></select>
+        <label for="cineQ">Cinematic</label>
+        <div class="cq"><select id="cineQ" title="Quality of the cinematic scenes: resolution, ray-marching, clouds, depth of field and bloom. Auto follows the frame rate"><option value="auto">Auto</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select><output id="fpsOut" class="small"></output></div>
         <label class="acc-ctl" id="accLbl">Accent</label>
         <div class="swatches acc-ctl" id="accent" role="radiogroup" aria-labelledby="accLbl"></div>
         <label>Layout</label>
@@ -1256,7 +1270,7 @@
 const HEAD = `
 precision highp float;
 uniform vec2 R;
-uniform float T,TT,B,M,H,L,K,BC,BT,MI,BP,RA,ZM,PGM,PGN;
+uniform float T,TT,B,M,H,L,K,BC,BT,MI,BP,RA,ZM,PGM,PGN,TEN,IMP,CALM,MOT,BRI,SUS,SEC;
 uniform vec4 P;
 uniform vec3 PA,PB,PC,PD,PG0,PG1,PG2,PG3;
 uniform sampler2D S;
@@ -1338,6 +1352,390 @@ const LOOPLIB = `
 float sdPoly(vec2 p,float n){float a=atan(p.x,p.y)+PI;float s=TAU/n;return cos(floor(.5+a/s)*s-a)*length(p);}
 float sdSeg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
 `;
+
+/* =========================================================================
+   CINEMATIC SHADERS
+   A cinematic scene writes linear HDR light (rgb) and its distance from the camera (alpha, in km) at a reduced
+   internal resolution. The camera model then runs over it (see CINEMATIC RENDER PATH below).
+   ========================================================================= */
+const CHEAD = `
+precision highp float;
+uniform vec2 R;
+uniform float T,TT,B,M,H,L,K,TEN,IMP,CALM,MOT,BRI,SUS,SEC,HDRT,FRAME;
+uniform vec3 CP,CX,CY,CZ;
+uniform float FL;
+#define PI 3.14159265
+#define TAU 6.2831853
+float hsh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float hshP(vec2 p){return hsh(mod(p,256.));}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hshP(i),hshP(i+vec2(1.,0.)),f.x),mix(hshP(i+vec2(0.,1.)),hshP(i+vec2(1.,1.)),f.x),f.y);}
+// gradient noise with quintic fade: no lattice creases, so large features (clouds) show no straight lines
+vec2 gr2(vec2 p){float h=hshP(p)*TAU;return vec2(cos(h),sin(h));}
+float gn(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.);
+ return mix(mix(dot(gr2(i),f),dot(gr2(i+vec2(1.,0.)),f-vec2(1.,0.)),u.x),mix(dot(gr2(i+vec2(0.,1.)),f-vec2(0.,1.)),dot(gr2(i+vec2(1.,1.)),f-vec2(1.,1.)),u.x),u.y)*.75+.5;}
+float vn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);vec2 a=i.xy+i.z*vec2(37.,17.),b=a+vec2(37.,17.);
+ float x=mix(mix(hshP(a),hshP(a+vec2(1.,0.)),f.x),mix(hshP(a+vec2(0.,1.)),hshP(a+vec2(1.,1.)),f.x),f.y);
+ float y=mix(mix(hshP(b),hshP(b+vec2(1.,0.)),f.x),mix(hshP(b+vec2(0.,1.)),hshP(b+vec2(1.,1.)),f.x),f.y);
+ return mix(x,y,f.z);}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+float hg(float mu,float g){float g2=g*g;return (1.-g2)/(4.*PI*pow(max(1.+g2-2.*g*mu,1e-4),1.5));}
+vec3 camRay(vec2 fc){vec2 p=(fc-.5*R)/(.5*R.y);return normalize(CX*p.x+CY*p.y+CZ*FL);}
+vec4 cineOut(vec3 c,float d){d*=.001;c=max(c,0.);return HDRT>.5?vec4(min(c,vec3(6e4)),d):vec4(c/(1.+c),d/(1.+d));}
+`;
+/* single-scattering atmosphere (Rayleigh, Mie and ozone) on a spherical Earth, written in heights and angles so it
+   stays precise in 32-bit floats; the JS twin (atmoJS) uses the same model for the sun's colour and the sky light */
+const ATMO = `
+const float RE=6360e3, RA=6420e3;
+const vec3 BR=vec3(5.8e-6,13.5e-6,33.1e-6), BO=vec3(.65e-6,1.881e-6,.085e-6);
+const float BM=21e-6;
+float hAt(float h0,float mu,float t){float r0=RE+h0;float q=h0*(2.*RE+h0)+t*t+2.*r0*t*mu;return q/(sqrt(r0*r0+t*t+2.*r0*t*mu)+RE);}
+float toTop(float h,float mu){float r=RE+h;return -r*mu+sqrt(max((RA-r)*(RA+r)+r*r*mu*mu,0.));}
+float ozone(float h){return max(0.,1.-abs(h-25e3)/15e3);}
+vec3 atmo(vec3 rd,vec3 sd,float haze){
+ float h0=2., mu=rd.y, tmax=toTop(h0,mu), nu=dot(rd,sd);
+ float pr=3./(16.*PI)*(1.+nu*nu), pm=hg(nu,.76);
+ vec3 sr=vec3(0.),sm=vec3(0.); float odr=0.,odm=0.,odo=0.,tp=0.;
+ for(int i=0;i<ASTEPS;i++){
+  float s=(float(i)+1.)/float(ASTEPS), t=tmax*s*s, ds=t-tp, tm=tp+ds*.5; tp=t;
+  float h=max(hAt(h0,mu,tm),0.), r=RE+h;
+  float dr=exp(-h/8e3)*ds, dm=exp(-h/1.2e3)*ds; odr+=dr; odm+=dm; odo+=ozone(h)*ds;
+  float mus=((RE+h0)*sd.y+tm*nu)/r;
+  if(mus< -sqrt(h*(2.*RE+h))/r) continue;   // the Earth's shadow
+  float tl=toTop(h,mus), lr=0.,lm=0.,lo=0.,lp=0.;
+  for(int j=0;j<ALSTEPS;j++){
+   float sj=(float(j)+1.)/float(ALSTEPS), u=tl*sj*sj, dl=u-lp, um=lp+dl*.5; lp=u;
+   float hq=max(hAt(h,mus,um),0.); lr+=exp(-hq/8e3)*dl; lm+=exp(-hq/1.2e3)*dl; lo+=ozone(hq)*dl;
+  }
+  vec3 a=exp(-(BR*(odr+lr)+BO*(odo+lo)+BM*1.1*haze*(odm+lm)));
+  sr+=a*dr; sm+=a*dm;
+ }
+ return sr*BR*pr+sm*BM*haze*pm;
+}`;
+/* sky-view LUT: azimuth across, elevation up (squared, so the horizon gets most of the rows) */
+const SKYLUT_SRC = `
+precision highp float; varying vec2 vUv;
+uniform vec3 SUN; uniform float SUNI,HAZE,HDRT;
+#define PI 3.14159265
+#define TAU 6.2831853
+#define ASTEPS 28
+#define ALSTEPS 8
+float hg(float mu,float g){float g2=g*g;return (1.-g2)/(4.*PI*pow(max(1.+g2-2.*g*mu,1e-4),1.5));}
+` + ATMO + `
+void main(){
+ float az=(vUv.x-.5)*TAU, el=vUv.y*vUv.y*.5*PI;
+ vec3 d=vec3(sin(az)*cos(el),sin(el),cos(az)*cos(el));
+ vec3 c=atmo(d,SUN,HAZE)*SUNI;
+ gl_FragColor=HDRT>.5?vec4(c,1.):vec4(c/(1.+c),1.);
+}`;
+
+/* ---- camera model passes. All read and write HDR through dec()/enc(): float targets, or c/(1+c) in 8 bits ---- */
+const CPOST = `
+precision highp float; varying vec2 vUv; uniform float HDRT;
+vec3 dec(vec4 c){return HDRT>.5?c.rgb:c.rgb/max(vec3(1.)-c.rgb,vec3(1e-3));}
+vec4 enc(vec3 c,float a){c=max(c,0.);return HDRT>.5?vec4(c,a):vec4(c/(1.+c),a);}
+float decD(float a){return HDRT>.5?a*1000.:a/max(1.-a,1e-3)*1000.;}
+float decL(vec4 c){return HDRT>.5?c.r:(c.r+c.g/255.)*24.-16.;}
+vec4 encL(float l){if(HDRT>.5)return vec4(l,0.,0.,1.);float v=clamp((l+16.)/24.,0.,1.)*255.;return vec4(floor(v)/255.,fract(v),0.,1.);}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+`;
+// average log luminance on a 32x18 grid (16 taps a cell), then one pixel, then eye adaptation over time
+const C_LUM = CPOST + `uniform sampler2D S;
+void main(){ float l=0.;
+ for(int i=0;i<4;i++) for(int j=0;j<4;j++){ vec2 o=(vec2(float(i),float(j))-1.5)/vec2(128.,72.);
+  vec3 c=dec(texture2D(S,vUv+o)); l+=log2(clamp(dot(c,vec3(.2126,.7152,.0722)),1e-5,256.)); }
+ gl_FragColor=encL(l/16.); }`;
+const C_AVG = CPOST + `uniform sampler2D S;
+void main(){ float s=0.,w=0.;
+ for(int y=0;y<18;y++) for(int x=0;x<32;x++){ vec2 uv=(vec2(float(x),float(y))+.5)/vec2(32.,18.);
+  float k=max(.2,1.-.75*length((uv-vec2(.5,.45))*vec2(1.5,1.))); s+=decL(texture2D(S,uv))*k; w+=k; }
+ gl_FragColor=encL(s/w); }`;
+const C_ADAPT = CPOST + `uniform sampler2D A,P; uniform float DT,INIT,UP,DN;
+void main(){ float t=decL(texture2D(A,vec2(.5))), p=decL(texture2D(P,vec2(.5)));
+ float r=t>p?1.-exp(-DT*UP):1.-exp(-DT*DN); gl_FragColor=encL(INIT>.5?t:p+(t-p)*r); }`;
+// bloom: only light that is brighter than white after exposure, soft knee, kept small
+const C_BPRE = CPOST + `uniform sampler2D S,AD; uniform vec2 RS; uniform float KEY,EVC,LMIN,LMAX,THR;
+void main(){ vec2 px=1./RS;
+ vec3 c=(dec(texture2D(S,vUv+px*vec2(-.5,-.5)))+dec(texture2D(S,vUv+px*vec2(.5,-.5)))+dec(texture2D(S,vUv+px*vec2(-.5,.5)))+dec(texture2D(S,vUv+px*vec2(.5,.5))))*.25;
+ float ex=KEY/clamp(exp2(decL(texture2D(AD,vec2(.5)))),LMIN,LMAX)*exp2(EVC);
+ vec3 e=c*ex; float br=max(e.r,max(e.g,e.b)); float s=clamp(br-THR+.5,0.,1.); s=s*s*.5;
+ gl_FragColor=enc(min(e*max(br-THR,s)/max(br,1e-4),vec3(40.)),1.); }`;
+const C_DOWN = CPOST + `uniform sampler2D S; uniform vec2 RS;
+void main(){ vec2 px=1./RS;
+ gl_FragColor=enc((dec(texture2D(S,vUv+px*vec2(-1.,-1.)))+dec(texture2D(S,vUv+px*vec2(1.,-1.)))+dec(texture2D(S,vUv+px*vec2(-1.,1.)))+dec(texture2D(S,vUv+px*vec2(1.,1.))))*.25,1.); }`;
+const C_UP = CPOST + `uniform sampler2D S,Bs; uniform vec2 RS;
+void main(){ vec2 px=1./RS; vec3 c=dec(texture2D(S,vUv))*4.;
+ c+=(dec(texture2D(S,vUv+vec2(px.x,0.)))+dec(texture2D(S,vUv-vec2(px.x,0.)))+dec(texture2D(S,vUv+vec2(0.,px.y)))+dec(texture2D(S,vUv-vec2(0.,px.y))))*2.;
+ c+=dec(texture2D(S,vUv+px))+dec(texture2D(S,vUv-px))+dec(texture2D(S,vUv+vec2(px.x,-px.y)))+dec(texture2D(S,vUv+vec2(-px.x,px.y)));
+ gl_FragColor=enc(c/16.+dec(texture2D(Bs,vUv)),1.); }`;
+// depth of field: golden-angle gather; a sample counts where its own blur circle reaches this pixel,
+// and a blurrier background never smears over a sharper foreground
+const C_DOF = CPOST + `uniform sampler2D S; uniform vec2 RS; uniform float FOC,AP,MAXR,FRAME;
+float coc(float d){return min(AP*abs(1.-FOC/max(d,.05)),MAXR);}
+void main(){ vec4 c0=texture2D(S,vUv); vec3 col=dec(c0); float d0=decD(c0.a), r0=coc(d0);
+ if(MAXR<.5){ gl_FragColor=c0; return; }
+ float jit=ign(gl_FragCoord.xy+mod(FRAME,64.)*vec2(5.588,3.31));
+ vec3 acc=col; float tot=1.;
+ for(int i=0;i<TAPS;i++){
+  float fi=float(i)+jit, r=sqrt(fi/float(TAPS))*MAXR, a=fi*2.39996323+jit*6.2832;
+  vec4 s=texture2D(S,vUv+vec2(cos(a),sin(a))*r/RS); float ds=decD(s.a), cs=coc(ds);
+  if(ds>d0) cs=min(cs,r0*2.);
+  float m=smoothstep(r-.5,r+.5,cs);
+  acc+=mix(acc/tot,dec(s),m); tot+=1.;
+ }
+ gl_FragColor=enc(acc/tot,c0.a); }`;
+// camera motion blur: each pixel's world point is reprojected with the previous frame's camera
+const C_MB = CPOST + `uniform sampler2D S; uniform vec2 RS; uniform vec3 CP,CX,CY,CZ,PP,PX,PY,PZ; uniform float FL,PFL,SHUT,FRAME;
+void main(){ vec4 c0=texture2D(S,vUv); float d=decD(c0.a);
+ vec2 asp=vec2(2.*RS.x/RS.y,2.), p=(vUv-.5)*asp;
+ vec3 w=CP+normalize(CX*p.x+CY*p.y+CZ*FL)*min(d,2e4), rel=w-PP; float z=dot(rel,PZ);
+ vec2 pv=z>.05?vec2(dot(rel,PX),dot(rel,PY))/z*PFL/asp+.5:vUv;
+ vec2 vel=(vUv-pv)*SHUT; float vp=length(vel*RS), mx=RS.y*.05; if(vp>mx){ vel*=mx/vp; vp=mx; }
+ if(vp<.6){ gl_FragColor=c0; return; }
+ float jit=ign(gl_FragCoord.xy+mod(FRAME,64.)*vec2(3.31,5.588));
+ vec3 acc=vec3(0.);
+ for(int i=0;i<MBN;i++) acc+=dec(texture2D(S,vUv+vel*((float(i)+jit)/float(MBN)-.5)));
+ gl_FragColor=enc(acc/float(MBN),c0.a); }`;
+// exposure, bloom, white balance, CDL grade, contrast, saturation, natural vignette, ACES filmic, sRGB, grain
+const C_FINAL = CPOST + `uniform sampler2D S,BL,AD; uniform vec2 R; uniform float KEY,EVC,LMIN,LMAX,BLI,GRAIN,VIG,CA,FRAME,SAT,CON;
+uniform vec3 WB,LIFT,GAMMA,GAIN;
+vec3 aces(vec3 v){
+ v=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*v;
+ vec3 a=v*(v+.0245786)-.000090537, b=v*(.983729*v+.4329510)+.238081;
+ return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);
+}
+vec3 srgb(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
+float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+void main(){ vec2 uv=vUv, c=uv-.5, ca=c*CA;
+ vec3 col=vec3(dec(texture2D(S,uv-ca)).r,dec(texture2D(S,uv)).g,dec(texture2D(S,uv+ca)).b);
+ col*=KEY/clamp(exp2(decL(texture2D(AD,vec2(.5)))),LMIN,LMAX)*exp2(EVC);
+ col+=dec(texture2D(BL,uv))*BLI;
+ col*=WB;
+ col=pow(max(col*GAIN+LIFT,0.),GAMMA);
+ col=.18*pow(max(col,1e-6)/.18,vec3(CON));
+ float y=dot(col,vec3(.2126,.7152,.0722)); col=max(mix(vec3(y),col,SAT),0.);
+ vec2 q=c*vec2(R.x/R.y,1.); float f=1./(1.+dot(q,q)*.75); col*=mix(1.,f*f,VIG);
+ col=srgb(aces(col));
+ vec2 g0=gl_FragCoord.xy+fract(FRAME*.6180339)*vec2(97.13,51.71);
+ float g=hs(g0)+hs(g0+vec2(17.3,-9.1))-1.;
+ col+=g*GRAIN*(.25+.75*(1.-col))+(hs(g0*1.37)-.5)/255.;
+ gl_FragColor=vec4(col,1.); }`;
+
+/* ---- OCEAN AT DUSK: a physically based sky, a deep ocean of swell and wind chop, volumetric clouds, distant headlands ----
+   Positions are relative to the camera's own patch of sea: the travelled distance lives in the per-wave phases (PH),
+   accumulated in double precision on the CPU, so the water stays crisp however far the camera has flown. */
+const OCEAN_SRC = `
+uniform sampler2D SKY;
+uniform vec3 SUN,SUNT,AMB;
+uniform float DISC,SWELL,CHOP,CHOPK,WA,SWA,CLOUD,CDENS,CBASE,CTOP,CIR,SUNBRK,CTIME,GLIT,FOAM,MIST,HAZE,STARS,MOON,MTN,MTNA;
+uniform float PH[40];
+uniform vec2 COFF,FOFF,GOFF;
+uniform vec4 FLASH;
+vec3 skyL(vec3 d){
+ float az=atan(d.x,d.z)/TAU+.5, v=sqrt(clamp(asin(clamp(d.y,0.,1.))/(.5*PI),0.,1.));
+ vec4 c=texture2D(SKY,vec2(az,v*(63./64.)+.5/64.));
+ return HDRT>.5?c.rgb:c.rgb/max(vec3(1.)-c.rgb,vec3(1e-3));
+}
+// long-period swell: four trochoid-like waves (sharp crests, broad troughs)
+float swell(vec2 p){
+ float h=0.;
+ for(int i=0;i<4;i++){
+  float ao=i==0?0.:i==1?.35:i==2?-.28:.6, lw=i==0?140.:i==1?95.:i==2?70.:48., a=i==0?.5:i==1?.3:i==2?.22:.14;
+  float an=SWA+ao; float x=dot(vec2(sin(an),cos(an)),p)*TAU/lw+PH[36+i];
+  h+=a*(exp(sin(x)-1.)-.466);
+ }
+ return h*1.6*SWELL;
+}
+// wind chop: octaves spread around the wind; each octave drags the next one towards its crests (choppy, pinched crests)
+float chop(vec2 p,int n){
+ float s=0.,ws=0.,a=1.,f=TAU/16.;
+ for(int i=0;i<36;i++){
+  if(i>=n) break;
+  float an=WA+1.1*sin(float(i)*2.37); vec2 d=vec2(sin(an),cos(an));
+  float x=dot(d,p)*f+PH[i], e=exp(sin(x)-1.);
+  s+=e*a; ws+=a; p-=d*(e*cos(x))*CHOPK*a/f;
+  a*=.8; f*=1.19;
+ }
+ return (s/ws-.466)*2.*CHOP;
+}
+float seaH(vec2 p,int n){return swell(p)+chop(p,n);}
+float seaF(vec3 ro,vec3 rd,float t){vec3 p=ro+rd*t;return p.y+t*t*7.85e-8-seaH(p.xz,GEO);}
+float trace(vec3 ro,vec3 rd,float hm){
+ float t0=0.,t1;
+ if(ro.y>hm){ if(rd.y>=-1e-5) return -1.; t0=(ro.y-hm)/-rd.y; }
+ if(rd.y< -1e-5) t1=min((ro.y+hm)/-rd.y,3e4); else t1=min((hm-ro.y)/max(rd.y,1e-4),300.);
+ float t=t0,tp=t0,fp=seaF(ro,rd,t0);
+ if(fp<0.) return t0;
+ for(int i=0;i<STEPS;i++){
+  tp=t; t=min(t+max(fp/(abs(rd.y)+.45)*.9,.04+t*.003),t1);
+  float f=seaF(ro,rd,t);
+  if(f<0.){
+   for(int j=0;j<5;j++){ float tm=mix(tp,t,fp/(fp-f)), fm=seaF(ro,rd,tm); if(fm<0.){t=tm;f=fm;}else{tp=tm;fp=fm;} }
+   return mix(tp,t,fp/(fp-f));
+  }
+  fp=f;
+  if(t>=t1) break;
+ }
+ return rd.y<0.?t:-1.;
+}
+vec3 seaN(vec2 p,float t){
+ float e=max(.015,t*.0015), h=seaH(p,NRM);
+ vec3 n=normalize(vec3(h-seaH(p+vec2(e,0.),NRM),e,h-seaH(p+vec2(0.,e),NRM)));
+ return normalize(mix(n,vec3(0.,1.,0.),clamp(t/6000.,0.,.7)));
+}
+// ---- clouds ----
+float fbmC(vec2 q){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*gn(q);q=mat2(1.6,1.2,-1.2,1.6)*q+vec2(1.7,9.2);a*=.5;}return v;}
+float covAt(vec3 p){ return clamp(CLOUD-SUNBRK*.75*smoothstep(.8,.985,dot(normalize(p-CP),SUN)),0.,1.); }
+float cshape(vec3 p){ float thr=mix(.72,.27,covAt(p)); return clamp((fbmC(p.xz/3200.+COFF)-thr)/(1.-thr),0.,1.); }
+// cloud density: the 2D shape sets where clouds are and how tall they grow (flat bases, rounded tops);
+// two octaves of 3D noise erode the edges into wisps
+float cden(vec3 p,bool det){
+ float hn=(p.y-CBASE)/(CTOP-CBASE);
+ if(hn<0.||hn>1.) return 0.;
+ float sh=cshape(p), top=.2+.8*sh;
+ float d=sh*smoothstep(0.,.08,hn)*(1.-smoothstep(top*.55,top,hn));
+ if(det&&d>0.){ vec3 q=p+vec3(0.,0.,CTIME*3.); d-=((vn3(q/420.)*.65+vn3(q/140.)*.35)-.38)*.45*(1.15-d); }
+ return max(d,0.)*CDENS*.026;
+}
+float phaseC(float mu){return mix(hg(mu,.72),hg(mu,-.2),.3)+.08;}
+// high cirrus at 7.5 km, streaked along the wind: the first cloud to catch the sunset
+vec4 cirrus(vec3 ro,vec3 rd){
+ if(CIR<=0.||rd.y<.008) return vec4(0.,0.,0.,1.);
+ float t=(7500.-ro.y)/rd.y;
+ if(t>90000.) return vec4(0.,0.,0.,1.);
+ vec2 q=(rd.xz*t)/9000.+COFF*.4, w=vec2(sin(WA),cos(WA)); q=vec2(dot(q,w),dot(q,vec2(-w.y,w.x)));
+ float d=gn(q*vec2(1.,3.5))*.6+gn(q*vec2(2.3,9.)+3.1)*.28+gn(q*vec2(6.,23.)+7.7)*.12;
+ d=smoothstep(.62-.22*CIR,.95,d)*CIR;
+ float a=exp(-d*1.4), fog=1.-exp(-t*HAZE*1.1e-5);
+ vec3 Ls=SUNT*phaseC(dot(rd,SUN))*1.4+AMB*.8;
+ return vec4(Ls*(1.-a)*(1.-fog),a+(1.-a)*fog);
+}
+vec4 cloudsFlat(vec3 ro,vec3 rd){
+ if(rd.y<.01) return vec4(0.,0.,0.,1.);
+ float hm=mix(CBASE,CTOP,.35), t=(hm-ro.y)/rd.y;
+ if(t>45000.) return vec4(0.,0.,0.,1.);
+ vec3 p=ro+rd*t;
+ float k=(CTOP-CBASE)*CDENS*.026, d=cshape(p), dl=cshape(p+SUN/max(SUN.y,.08)*300.);
+ float a=exp(-d*k*.55);
+ vec3 Ls=SUNT*(exp(-dl*k*.25)+.2*exp(-dl*k*.06))*phaseC(dot(rd,SUN))+AMB*.9+FLASH.w*vec3(.8,.85,1.)*exp(-length(p-FLASH.xyz)/1500.)*.4;
+ float fog=1.-exp(-t*HAZE*3.5e-5);
+ return vec4(Ls*(1.-a)*(1.-fog),a+(1.-a)*fog);
+}
+#if CLV
+vec4 clouds(vec3 ro,vec3 rd,float jit){
+ if(rd.y<.004) return vec4(0.,0.,0.,1.);
+ float ta=(CBASE-ro.y)/rd.y, tb=min((CTOP-ro.y)/rd.y,ta+7000.);
+ if(ta>45000.) return vec4(0.,0.,0.,1.);
+ float dt=(tb-ta)/float(CLN), ph=phaseC(dot(rd,SUN)), t=ta+dt*jit, Tr=1.;
+ vec3 S=vec3(0.);
+ for(int i=0;i<CLN;i++){
+  vec3 p=ro+rd*t; float d=cden(p,true);
+  if(d>0.){
+   float od=0.,ls=70.; vec3 q=p;
+   for(int j=0;j<CLL;j++){ q+=SUN*ls; od+=cden(q,false)*ls; ls*=1.9; }
+   float hn=(p.y-CBASE)/(CTOP-CBASE);
+   vec3 Lsc=SUNT*(exp(-od)+.25*exp(-od*.2))*ph+AMB*(.45+.65*hn)+FLASH.w*vec3(.8,.85,1.)*exp(-length(p-FLASH.xyz)/1100.)*.6;
+   float a=exp(-d*dt); S+=Tr*Lsc*(1.-a); Tr*=a;
+   if(Tr<.01) break;
+  }
+  t+=dt;
+ }
+ float fog=1.-exp(-ta*HAZE*3.5e-5);
+ return vec4(S*(1.-fog),Tr+(1.-Tr)*fog);
+}
+#endif
+// ---- distant headlands: two ridgelines at fixed distances, hazed by the atmosphere ----
+float ridge(float az,float s){return vn(vec2(az*9.+s,s*3.))*.6+vn(vec2(az*23.+s,s))*.28+vn(vec2(az*61.,s+7.))*.12;}
+bool mountains(vec3 rd,vec3 skyH,out vec3 col,out float dist){
+ if(MTNA<=0.) return false;
+ float az=atan(rd.x,rd.z), da=abs(mod(az-MTN+PI,TAU)-PI);
+ float h1=(ridge(az,1.)*.024+.003)*smoothstep(1.,.15,da)*MTNA-CP.y/7000.-5.5e-4;
+ float h2=(ridge(az*.7,5.)*.032+.004)*smoothstep(1.5,.3,da)*MTNA-CP.y/15000.-1.2e-3;
+ if(rd.y<h1) dist=7000.; else if(rd.y<h2) dist=15000.; else return false;
+ vec3 n=normalize(vec3(-rd.x,.6,-rd.z));
+ vec3 alb=vec3(.045,.04,.035)*(.75+.5*vn(vec2(az*260.,rd.y*900.)));
+ col=alb*(AMB*1.4+SUNT*max(dot(n,SUN),0.)*.6);
+ col=mix(col,skyH,1.-exp(-dist*HAZE*1.1e-4));
+ return true;
+}
+vec3 skyCol(vec3 rd){
+ vec3 c=skyL(rd);
+ float cs=dot(rd,SUN), x=length(cross(rd,SUN))/(MOON>.5?.0047:.00465);
+ if(cs>0.&&x<1.15){ float lb=1.-.6*(1.-sqrt(max(1.-x*x,0.)));
+  vec3 disc=SUNT*DISC*lb*smoothstep(1.,.9,x);
+  if(MOON>.5) disc*=.7+.45*vn(rd.xy*900.);
+  c+=disc; }
+ if(STARS>0.&&rd.y>0.){ vec2 s=vec2(atan(rd.x,rd.z),asin(rd.y))*380.; vec2 ci=floor(s); float h=hsh(ci);
+  float st=smoothstep(.9965,1.,h)*smoothstep(.5,.1,length(fract(s)-.5))*(.6+.4*sin(T*3.+h*80.));
+  c+=vec3(.85,.9,1.)*st*STARS*.06*smoothstep(0.,.12,rd.y); }
+ return c;
+}
+vec3 shadeSea(vec3 ro,vec3 rd,float t,vec3 skyH,float hm){
+ vec3 p=ro+rd*t, n=seaN(p.xz,t), v=-rd;
+ float nv=max(dot(n,v),1e-3), fr=.02+.98*pow(1.-nv,5.);
+ vec3 r=reflect(rd,n); r.y=abs(r.y);
+ vec3 refl=skyL(r);
+ float sh=1.;
+#if CLR
+ vec4 cr=cirrus(p,r); refl=refl*cr.a+cr.rgb;
+ cr=cloudsFlat(p,r); refl=refl*cr.a+cr.rgb;
+ float k=(CTOP-CBASE)*CDENS*.026, hmid=mix(CBASE,CTOP,.35);
+ sh=exp(-cshape(p+SUN/max(SUN.y,.05)*hmid)*k*.45);
+#endif
+ vec3 sunL=SUNT*sh;
+ vec3 hv=normalize(SUN+v); float nh=max(dot(n,hv),0.);
+ float al=.05+CHOP*.06+t*1.2e-5, a2=al*al*al*al;
+ float D=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.)), fs=.02+.98*pow(1.-max(dot(hv,v),0.),5.);
+ vec3 spec=sunL*min(D*fs/(4.*nv),3e3)*step(0.,SUN.y);
+ // glitter: tiny facets tilted at random, each a mirror for the sun; together they widen the sun path into sparkle
+ if(GLIT>0.){
+  vec2 gc=floor((p.xz+GOFF)*8.), gt=floor(CTIME*6.)*vec2(17.,29.);
+  vec3 gn=normalize(n+vec3(hshP(gc+gt)-.5,0.,hshP(gc.yx+gt.yx)-.5)*(.1+.25*GLIT));
+  float gh=max(dot(gn,hv),0.), Dg=.0004/(PI*pow(gh*gh*(.0004-1.)+1.,2.));
+  spec+=sunL*min(Dg*fs/(4.*nv),2e3)*.12*GLIT*smoothstep(900.,30.,t);
+ }
+ vec3 body=vec3(.002,.011,.016)*(AMB*2.2+sunL*max(SUN.y,0.)*.6);
+ float crest=clamp((p.y+hm*.25)/(hm*1.25+.01),0.,1.);
+ float back=pow(max(dot(normalize(rd.xz+1e-5),normalize(SUN.xz+1e-5)),0.),4.);
+ vec3 sss=sunL*vec3(.01,.065,.055)*crest*crest*back*(.35+.65*(1.-nv));
+ vec3 col=(body+sss)*(1.-fr)+refl*fr+spec;
+ if(FOAM>0.){
+  vec2 fq=(p.xz+FOFF)*.35;
+  float pat=vn(fq)*.55+vn(fq*3.1+7.)*.3+vn(fq*9.3)*.15;
+  float fm=clamp((smoothstep(.4,.95,crest)*1.5+(1.-n.y)*2.5)*FOAM-(1.-pat)*1.15,0.,1.)*smoothstep(2500.,150.,t);
+  col=mix(col,(AMB*1.6+sunL*max(dot(n,SUN),0.)*.9)*.7,fm*.85);
+ }
+ return mix(col,skyH,1.-exp(-t*HAZE*3e-5));
+}
+vec3 mist(vec3 col,vec3 ro,vec3 rd,float t){
+ if(MIST<=0.) return col;
+ float k=1./14., c=MIST*exp(-ro.y*k), b=rd.y*k, tt=min(t,4000.);
+ float od=abs(b)>1e-5?c*(1.-exp(-b*tt))/b:c*tt, tr=exp(-od);
+ return col*tr+(SUNT*hg(dot(rd,SUN),.6)*.7+AMB*.9)*(1.-tr);
+}
+void main(){
+ vec2 fc=gl_FragCoord.xy;
+ float jit=ign(fc+mod(FRAME,64.)*vec2(5.588,3.31));
+ vec3 ro=CP, rd=camRay(fc);
+ float hm=SWELL*.98+CHOP*1.07+.1;
+ vec3 skyH=skyL(normalize(vec3(rd.x,.002,rd.z)));
+ float ts=trace(ro,rd,hm), md=0.;
+ vec3 mc, col; float dep;
+ bool mh=mountains(rd,skyH,mc,md);
+ if(ts>0.&&(!mh||ts<md)){ col=shadeSea(ro,rd,ts,skyH,hm); dep=ts; }
+ else if(mh){ col=mc; dep=md; }
+ else {
+  col=skyCol(rd);
+  vec4 ci=cirrus(ro,rd); col=col*ci.a+ci.rgb;
+#if CLV
+  vec4 c=clouds(ro,rd,jit);
+#else
+  vec4 c=cloudsFlat(ro,rd);
+#endif
+  col=col*c.a+c.rgb; dep=1e5;
+ }
+ gl_FragColor=cineOut(mist(col,ro,rd,dep),dep);
+}`;
 
 // energy: 0 calm, 1 medium, 2 intense
 const SCENES = [
@@ -2589,6 +2987,8 @@ void main(){
  col+=pal(.5)*exp(-dist*2.)*.15*(.5+K);
  gl_FragColor=vec4(col,1.);
 }`},
+// cinematic scenes render through the HDR camera path; defs: their own defaults while a setting is at the app default
+{name:'Ocean at Dusk', energy:1, cat:'cinematic', maxMirror:0, cine:'ocean', defs:{trails:0, vig:0}, src:OCEAN_SRC},
 ];
 const CAT_OF={'Kaleidoscope':'psych','Plasma Flow':'psych','Fractal Bloom':'psych','Liquid Silk':'psych','Aurora':'land'};
 SCENES.forEach(s=>{ s.cat=s.cat||CAT_OF[s.name]||'abstract'; });
@@ -2756,14 +3156,15 @@ const LENS=['barrel','pinch','ribs','ripple'], BLENDS=['add','screen','multiply'
 const CLIP_OPTS={clipSync:['auto','free','level','bpm'], clipCut:['off','beat','bar','phrase'], clipLoop:['fwd','rev','ping'], clipDrop:['cue','keep']};
 const MOD_SRCS=['bass','mid','high','level','beat','sine','saw','square'], MOD_RATES=[.25,.5,1,2,4,8,16,32];
 // everything a scene remembers on its own
-const SP_KEYS=[...PARAMS.filter(p=>!p.global).map(p=>p.id),'lensStyle','layer','layerBlend','palette','custom','mods',...Object.keys(CLIP_OPTS),'clipFreeze'];
+const SP_KEYS=[...PARAMS.filter(p=>!p.global).map(p=>p.id),'lensStyle','layer','layerBlend','palette','custom','mods',...Object.keys(CLIP_OPTS),'clipFreeze','look'];
+const LOOKS=['golden','blue','storm','moon'];
 const clone=o=>o===undefined?o:JSON.parse(JSON.stringify(o));
 const DEFAULTS = {sens:1, gate:1, auto:true, mode:'smart', trigger:'beats', every:16, palette:'auto',
   transStyle:-1, trans:1.2, speed:1, trails:0.35, quality:(matchMedia('(pointer:coarse)').matches?0.5:1), strobe:!matchMedia('(prefers-reduced-motion: reduce)').matches, chroma:true, mirrors:true, drops:true,
   disabled:[], deviceId:'', lastSource:'', ui:'glass', pack:'all', accent:'mint', perf:false, skipClips:[], tempoV:2,
   clipSync:'auto', clipCut:'off', clipLoop:'fwd', clipDrop:'cue', clipFreeze:true,
   lensStyle:'barrel', layer:'', layerBlend:'screen', custom:{stops:['#ff3d8b','#7c4dff','#18e0ff','#ffd166'],n:4}, mods:{},
-  scope:'scene', tab:'tune', removed:[], dropLen:4, dropNext:true, outPrev:'on'};
+  scope:'scene', tab:'tune', removed:[], dropLen:4, dropNext:true, outPrev:'on', look:'golden', cineQ:'auto'};
 for(const p of PARAMS) if(!(p.id in DEFAULTS)) DEFAULTS[p.id]=p.def;
 const HEX=/^#[0-9a-f]{6}$/i;
 function cleanCustom(v){ if(!v||!Array.isArray(v.stops)) return undefined; const st=v.stops.slice(0,4).map(String); if(st.length<4||!st.every(h=>HEX.test(h))) return undefined; return {stops:st,n:+v.n===3?3:4}; }
@@ -2780,6 +3181,7 @@ function cleanVal(k,v,allowNull){
   if(k==='mods') return cleanMods(v,allowNull);
   if(k in CLIP_OPTS) return CLIP_OPTS[k].includes(v)?v:undefined;
   if(k==='clipFreeze') return typeof v==='boolean'?v:undefined;
+  if(k==='look') return LOOKS.includes(v)?v:undefined;
   return undefined;
 }
 function cleanParams(o){ const r={}; if(o&&typeof o==='object') for(const k of SP_KEYS) if(k in o){ const v=cleanVal(k,o[k],true); if(v!==undefined) r[k]=v; } return r; }
@@ -2797,6 +3199,7 @@ cleanBase();
 if(!Array.isArray(settings.skipClips)) settings.skipClips=[];
 settings.disabled=(Array.isArray(settings.disabled)?settings.disabled:[]).filter(i=>i>=0&&i<BUILTIN_COUNT);   // clips are skipped by name (skipClips)
 if(!Array.isArray(settings.removed)) settings.removed=[];
+if(!['auto','0','1','2','3'].includes(String(settings.cineQ))) settings.cineQ='auto'; settings.cineQ=String(settings.cineQ);
 if(settings.scope!=='all') settings.scope='scene';
 const save = () => { try{ localStorage.setItem('vj-settings', JSON.stringify(settings)); }catch(e){} };
 // per-scene parameter memory, keyed by scene name: only the values a scene changed are stored
@@ -2816,7 +3219,9 @@ function showErr(msg){ const e=$('#err'); e.textContent=msg; e.style.display='bl
    WEBGL
    ========================================================================= */
 const canvas = $('#c');
-const gl = canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:false,powerPreference:'high-performance'});
+const GLOPT={alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:false,powerPreference:'high-performance'};
+const gl = canvas.getContext('webgl2',GLOPT) || canvas.getContext('webgl',GLOPT);
+const isGL2 = typeof WebGL2RenderingContext!=='undefined' && gl instanceof WebGL2RenderingContext;
 if(!gl){ document.body.innerHTML='<p style="padding:20px">WebGL is not available in this browser.</p>'; throw new Error('no webgl'); }
 
 function compile(type, src){
@@ -2841,6 +3246,7 @@ const copyProg = makeProgram(COPY);
 const progCache = [];
 let videoProg;
 function sceneProg(i){
+  if(SCENES[i] && SCENES[i].cine) return progCache[i]||null;
   if(SCENES[i] && SCENES[i].video){ if(!videoProg) videoProg=makeProgram(HEAD+VIDEO_SRC); return videoProg; }
   if(progCache[i]===undefined){
     try { progCache[i]=makeProgram(HEAD+SCENES[i].src); }
@@ -2882,6 +3288,180 @@ function resize(){
   tA=makeTarget(w,h); tB=makeTarget(w,h); tP=[makeTarget(w,h),makeTarget(w,h)];
 }
 addEventListener('resize',resize);
+
+/* =========================================================================
+   CINEMATIC RENDER PATH
+   A cinematic scene renders linear HDR light and distance at the tier's internal resolution. A camera model then
+   runs: auto-exposure with slow eye adaptation, restrained bloom from real highlights, depth of field, camera motion
+   blur, a per-scene grade, ACES filmic tone mapping, grain, vignette and a touch of lens fringing. The result lands
+   in the scene's ordinary 8-bit target, so fades, layers, FX, strobe and blackout work as for every other scene.
+   ========================================================================= */
+const CQ=[   // quality tiers: internal resolution, raymarch work, depth-of-field taps, motion-blur taps, bloom
+  {name:'Low',    scale:.5,  steps:24, geo:5,  nrm:14, clv:0, cln:0,  cll:0, clr:0, dof:0,  mb:4,  bloom:0},
+  {name:'Medium', scale:.67, steps:32, geo:7,  nrm:20, clv:1, cln:18, cll:2, clr:1, dof:10, mb:6,  bloom:1},
+  {name:'High',   scale:.85, steps:40, geo:8,  nrm:26, clv:1, cln:30, cll:3, clr:1, dof:20, mb:8,  bloom:1},
+  {name:'Ultra',  scale:1,   steps:56, geo:10, nrm:32, clv:1, cln:52, cll:5, clr:1, dof:36, mb:12, bloom:1}];
+const CINE={hdr:false, ready:false, progs:{}, t:null, w:0, h:0, hdrKey:'', states:new Map(), dt:1/60, frame:0,
+  tier:-1, auto:{fps:60, lo:0, hi:0, cap:3, upAt:0}, kpc:gl.getExtension('KHR_parallel_shader_compile'), lastUse:-9};
+{ // HDR render targets: WebGL2 + EXT_color_buffer_float, or WebGL1 half floats that can be rendered to and filtered
+  let ok=false;
+  if(isGL2) ok=!!gl.getExtension('EXT_color_buffer_float');
+  else { const hf=gl.getExtension('OES_texture_half_float'); ok=!!(hf && gl.getExtension('EXT_color_buffer_half_float') && gl.getExtension('OES_texture_half_float_linear')); CINE.hft=hf&&hf.HALF_FLOAT_OES; }
+  if(ok){ const t=cineTex(4,4,true); gl.bindFramebuffer(gl.FRAMEBUFFER,t.f); ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER,null); freeTarget(t); }
+  CINE.hdr=ok;
+}
+function cineTex(w,h,hdr,repeat){
+  const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  if(hdr) gl.texImage2D(gl.TEXTURE_2D,0,isGL2?gl.RGBA16F:gl.RGBA,w,h,0,gl.RGBA,isGL2?gl.HALF_FLOAT:CINE.hft,null);
+  else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  texParams(); if(repeat) gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+  const f=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  return {t,f,w,h};
+}
+/* programs compile in the background where the browser can (KHR_parallel_shader_compile): nothing waits on them
+   until they are finished, so loading a tier never stalls the frame */
+function cineStart(key,src){
+  const o=CINE.progs[key]; if(o) return o;
+  const p=gl.createProgram(), s=gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(s,src); gl.compileShader(s);
+  gl.attachShader(p,vsObj); gl.attachShader(p,s); gl.bindAttribLocation(p,0,'p'); gl.linkProgram(p);
+  return CINE.progs[key]={p,s,ok:false,bad:false};
+}
+function cineGet(key,src,wait){
+  const o=cineStart(key,src);
+  if(o.ok) return o; if(o.bad) return null;
+  if(!wait && CINE.kpc && !gl.getProgramParameter(o.p,CINE.kpc.COMPLETION_STATUS_KHR)) return null;
+  if(!gl.getProgramParameter(o.p,gl.LINK_STATUS)){ o.bad=true; console.error('Cinematic shader "'+key+'" failed to compile:\n'+(gl.getShaderInfoLog(o.s)||gl.getProgramInfoLog(o.p))); return null; }
+  const locs={}; o.u=n=>{ if(!(n in locs)) locs[n]=gl.getUniformLocation(o.p,n); return locs[n]; }; o.ok=true; return o;
+}
+const cineDefs=q=>`#define STEPS ${q.steps}\n#define GEO ${q.geo}\n#define NRM ${q.nrm}\n#define CLV ${q.clv}\n#define CLN ${Math.max(1,q.cln)}\n#define CLL ${Math.max(1,q.cll)}\n#define CLR ${q.clr}\n`;
+const CPASS={lut:()=>SKYLUT_SRC, lum:()=>C_LUM, avg:()=>C_AVG, adapt:()=>C_ADAPT, bpre:()=>C_BPRE, down:()=>C_DOWN, up:()=>C_UP, fin:()=>C_FINAL};
+function cinePass(name,ti,wait){
+  if(name==='dof') return cineGet('dof'+ti,'#define TAPS '+Math.max(1,CQ[ti].dof)+'\n'+C_DOF,wait);
+  if(name==='mb') return cineGet('mb'+ti,'#define MBN '+CQ[ti].mb+'\n'+C_MB,wait);
+  return cineGet(name,CPASS[name](),wait);
+}
+const cineSceneSrc=(s,ti)=>cineDefs(CQ[ti])+CHEAD+s.src;
+function cineProg(i,ti,wait){ const s=SCENES[i]; return cineGet(s.name+'#'+ti,cineSceneSrc(s,ti),wait); }
+function cinePassesFor(ti){ const l=['lut','lum','avg','adapt','fin','mb']; if(CQ[ti].bloom) l.push('bpre','down','up'); if(CQ[ti].dof) l.push('dof'); return l; }
+// every program a tier needs, for one scene; null until all of them are ready
+function cineReady(i,ti,wait){
+  const sp=cineProg(i,ti,wait); let ok=!!sp;
+  for(const n of cinePassesFor(ti)) if(!cinePass(n,ti,wait)) ok=false;
+  return ok?sp:null;
+}
+/* the tier: chosen in Setup, or Auto, which watches the frame rate and steps down quickly, up cautiously */
+function cineTierPick(){
+  const q=settings.cineQ;
+  if(q!=='auto') return +q;
+  if(CINE.tier<0) CINE.tier=matchMedia('(pointer:coarse)').matches?1:2;
+  return CINE.tier;
+}
+function cineAutoStep(dt){
+  if(settings.cineQ!=='auto' || T-CINE.lastUse>.5) return;
+  const a=CINE.auto; a.fps+=(1/Math.max(dt,1e-3)-a.fps)*Math.min(1,dt*2);
+  if(a.fps<45){ a.lo+=dt; a.hi=0; } else if(a.fps>57){ a.hi+=dt; a.lo=0; } else { a.lo=Math.max(0,a.lo-dt); a.hi=0; }
+  if(a.lo>2 && CINE.tier>0){ CINE.tier--; a.cap=CINE.tier; a.upAt=T+45; a.lo=0; a.fps=50; }
+  else if(a.hi>8 && CINE.tier<Math.min(3,a.cap+1) && T>a.upAt){ CINE.tier++; a.hi=0; a.upAt=T+12; }
+  if(T>a.upAt+60) a.cap=3;   // after a long stable stretch, the top tiers may be tried again
+}
+// shared targets at the tier's internal resolution (rebuilt when the canvas, tier or HDR mode changes)
+function cineTargets(ti){
+  const q=CQ[ti], w=Math.max(16,Math.round(W*q.scale)), h=Math.max(16,Math.round(Hh*q.scale)), key=w+'x'+h+':'+q.bloom;
+  if(CINE.t && CINE.key===key) return CINE.t;
+  cineFree();
+  const hdr=CINE.hdr, t={w,h,S:cineTex(w,h,hdr),X:cineTex(w,h,hdr),lum:cineTex(32,18,hdr),avg:cineTex(1,1,hdr),lut:cineTex(128,64,hdr,true),b:[],u:[]};
+  if(q.bloom){ let bw=w, bh=h; for(let k=0;k<4;k++){ bw=Math.max(2,bw>>1); bh=Math.max(2,bh>>1); t.b.push(cineTex(bw,bh,hdr)); } for(let k=0;k<3;k++) t.u.push(cineTex(t.b[k].w,t.b[k].h,hdr)); }
+  CINE.t=t; CINE.key=key; return t;
+}
+function cineFree(){ const t=CINE.t; if(!t) return; [t.S,t.X,t.lum,t.avg,t.lut,...t.b,...t.u].forEach(freeTarget); CINE.t=null; CINE.key=''; }
+/* per-variant state: its camera and its own eye adaptation (two 1x1 targets); dropped when the variant is gone */
+function cineState(v){
+  let st=CINE.states.get(v);
+  if(!st){ st={ad:[cineTex(1,1,CINE.hdr),cineTex(1,1,CINE.hdr)],ai:0,init:true,used:T}; CINE.states.set(v,st); }
+  st.used=T; return st;
+}
+function cineSweep(){ for(const [v,st] of CINE.states) if(T-st.used>3){ st.ad.forEach(freeTarget); CINE.states.delete(v); } }
+function cineBind(pr,name,unit,tex){ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,tex); gl.uniform1i(pr.u(name),unit); }
+function cineRun(pr,dst){ gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f); gl.viewport(0,0,dst.w,dst.h); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
+function cineUse(name,ti){ const p=cinePass(name,ti,true); gl.useProgram(p.p); gl.uniform1f(p.u('HDRT'),CINE.hdr?1:0); return p; }
+function camUniforms(pr,c,prev){
+  gl.uniform3fv(pr.u('CP'),c.P); gl.uniform3fv(pr.u('CX'),c.X); gl.uniform3fv(pr.u('CY'),c.Y); gl.uniform3fv(pr.u('CZ'),c.Z); gl.uniform1f(pr.u('FL'),c.fl);
+  if(prev){ gl.uniform3fv(pr.u('PP'),prev.P); gl.uniform3fv(pr.u('PX'),prev.X); gl.uniform3fv(pr.u('PY'),prev.Y); gl.uniform3fv(pr.u('PZ'),prev.Z); gl.uniform1f(pr.u('PFL'),prev.fl); }
+}
+function cineBlack(target){ gl.bindFramebuffer(gl.FRAMEBUFFER,target.f); gl.viewport(0,0,W,Hh); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT); }
+function drawCine(v,target,tt){
+  const s=SCENES[v.scene], dir=CINE_DIRS[s.cine];
+  CINE.lastUse=T;
+  let ti=cineTierPick(), sp=cineReady(v.scene,ti,false);
+  if(!sp){ // the tier is still compiling: keep showing a tier that is ready, or wait for this one if none is
+    for(let k=ti-1;k>=0 && !sp;k--) if((sp=cineReady(v.scene,k,false))) ti=k;
+    if(!sp){ for(let k=ti+1;k<4 && !sp;k++) if((sp=cineReady(v.scene,k,false))) ti=k; }
+    if(!sp && !(sp=cineReady(v.scene,ti,!CINE.kpc))) return cineBlack(target);
+  }
+  CINE.shown=ti; progCache[v.scene]=sp;
+  const q=CQ[ti], t=cineTargets(ti), st=cineState(v), hd=CINE.hdr?1:0;
+  const look=dir.frame(v,st,CINE.dt,t);   // music -> world and camera for this frame
+  const cam=st.cam, prev=st.prevCam||cam;
+  // sky LUT (once a frame per scene)
+  if(dir.lutFrame!==frameNo){ dir.lutFrame=frameNo; const p=cineUse('lut',ti); dir.lutUniforms(p); cineRun(p,t.lut); }
+  // the scene: linear light + distance
+  gl.useProgram(sp.p);
+  gl.uniform2f(sp.u('R'),t.w,t.h); gl.uniform1f(sp.u('T'),T); gl.uniform1f(sp.u('TT'),tt+v.tt); gl.uniform1f(sp.u('HDRT'),hd); gl.uniform1f(sp.u('FRAME'),frameNo);
+  const ra=PV.react/50;
+  gl.uniform1f(sp.u('B'),AE.bass*ra); gl.uniform1f(sp.u('M'),AE.mid*ra); gl.uniform1f(sp.u('H'),AE.high*ra); gl.uniform1f(sp.u('L'),AE.level*ra); gl.uniform1f(sp.u('K'),Math.min(1.5,AE.K*ra));
+  intentUniforms(sp);
+  camUniforms(sp,cam);
+  cineBind(sp,'SKY',0,t.lut.t);
+  dir.uniforms(sp,v,st);
+  cineRun(sp,t.S);
+  // eye adaptation: log-average luminance -> one pixel -> eased towards it over time
+  let p=cineUse('lum',ti); cineBind(p,'S',0,t.S.t); cineRun(p,t.lum);
+  p=cineUse('avg',ti); cineBind(p,'S',0,t.lum.t); cineRun(p,t.avg);
+  p=cineUse('adapt',ti); cineBind(p,'A',0,t.avg.t); cineBind(p,'P',1,st.ad[st.ai].t);
+  gl.uniform1f(p.u('DT'),CINE.dt); gl.uniform1f(p.u('INIT'),st.init?1:0); gl.uniform1f(p.u('UP'),look.adaptUp); gl.uniform1f(p.u('DN'),look.adaptDn);
+  st.ai=1-st.ai; cineRun(p,st.ad[st.ai]); st.init=false;
+  const AD=st.ad[st.ai].t;
+  // bloom: bright-pass at half resolution, three more halvings, then back up with a tent filter
+  let bloomTex=blackTex;
+  if(q.bloom){
+    p=cineUse('bpre',ti); cineBind(p,'S',0,t.S.t); cineBind(p,'AD',1,AD); gl.uniform2f(p.u('RS'),t.w,t.h);
+    gl.uniform1f(p.u('KEY'),look.key); gl.uniform1f(p.u('EVC'),look.evc); gl.uniform1f(p.u('LMIN'),look.lmin); gl.uniform1f(p.u('LMAX'),look.lmax); gl.uniform1f(p.u('THR'),1.2);
+    cineRun(p,t.b[0]);
+    p=cineUse('down',ti); for(let k=1;k<4;k++){ cineBind(p,'S',0,t.b[k-1].t); gl.uniform2f(p.u('RS'),t.b[k-1].w,t.b[k-1].h); cineRun(p,t.b[k]); }
+    p=cineUse('up',ti); let src=t.b[3];
+    for(let k=2;k>=0;k--){ cineBind(p,'S',0,src.t); cineBind(p,'Bs',1,t.b[k].t); gl.uniform2f(p.u('RS'),src.w,src.h); cineRun(p,t.u[k]); src=t.u[k]; }
+    bloomTex=t.u[0].t;
+  }
+  // depth of field (S -> X), then camera motion blur (X -> S, or S -> X without depth of field)
+  let cur=t.S, other=t.X;
+  if(q.dof){
+    p=cineUse('dof',ti); cineBind(p,'S',0,cur.t); gl.uniform2f(p.u('RS'),t.w,t.h);
+    gl.uniform1f(p.u('FOC'),look.focus); gl.uniform1f(p.u('AP'),look.aperture*t.h/720); gl.uniform1f(p.u('MAXR'),Math.min(look.maxBlur,look.aperture*1.2)*t.h/720); gl.uniform1f(p.u('FRAME'),frameNo);
+    cineRun(p,other); [cur,other]=[other,cur];
+  }
+  p=cineUse('mb',ti); cineBind(p,'S',0,cur.t); gl.uniform2f(p.u('RS'),t.w,t.h); camUniforms(p,cam,st.cut?cam:prev);
+  // a 180° shutter at 60 fps whatever the frame rate: a slow frame must not smear its whole frame-to-frame move
+  gl.uniform1f(p.u('SHUT'),look.shutter*Math.min(1,1/60/Math.max(1e-3,CINE.dt||1/60))); gl.uniform1f(p.u('FRAME'),frameNo);
+  cineRun(p,other); [cur,other]=[other,cur];
+  st.prevCam=cam; st.cut=false;
+  // to the screen-referred target the rest of the app works with
+  p=cineUse('fin',ti); cineBind(p,'S',0,cur.t); cineBind(p,'BL',1,bloomTex); cineBind(p,'AD',2,AD);
+  gl.uniform2f(p.u('R'),W,Hh); gl.uniform1f(p.u('KEY'),look.key); gl.uniform1f(p.u('EVC'),look.evc); gl.uniform1f(p.u('LMIN'),look.lmin); gl.uniform1f(p.u('LMAX'),look.lmax);
+  gl.uniform1f(p.u('BLI'),q.bloom?look.bloom:0); gl.uniform1f(p.u('GRAIN'),look.grain); gl.uniform1f(p.u('VIG'),look.vig); gl.uniform1f(p.u('CA'),look.ca); gl.uniform1f(p.u('FRAME'),frameNo);
+  gl.uniform1f(p.u('SAT'),look.sat); gl.uniform1f(p.u('CON'),look.con);
+  gl.uniform3fv(p.u('WB'),look.wb); gl.uniform3fv(p.u('LIFT'),look.lift); gl.uniform3fv(p.u('GAMMA'),look.gamma); gl.uniform3fv(p.u('GAIN'),look.gain);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,target.f); gl.viewport(0,0,W,Hh); gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.activeTexture(gl.TEXTURE0);
+}
+/* compile cinematic shaders after load, the tier in use first, so the first cut to a cinematic scene is smooth */
+function cinePrecompile(){
+  const cines=SCENES.map((s,i)=>s.cine?i:-1).filter(i=>i>=0); if(!cines.length) return;
+  const ti=cineTierPick(), order=[ti,...[2,1,3,0].filter(k=>k!==ti)];
+  const jobs=[]; for(const k of order){ for(const n of cinePassesFor(k)) jobs.push(()=>cinePass(n,k,false)); for(const i of cines) jobs.push(()=>cineProg(i,k,false)); }
+  (function step(){ const j=jobs.shift(); if(!j) return; j(); setTimeout(step,CINE.kpc?5:60); })();
+}
 
 /* =========================================================================
    AUDIO ENGINE
@@ -2950,6 +3530,7 @@ const AE = {
     const url=URL.createObjectURL(f); this.el.dataset.url=url; this.el.src=url;
     this.src=this.elSrc; this.src.connect(this.an); this.src.connect(this.ctx.destination);
     this.el.play(); this.kind='file'; this.label=f.name;
+    analyseTrack(f);
   },
   startDemo(){
     this.ensure(); this.stop();
@@ -2958,10 +3539,12 @@ const AE = {
     this.kind='demo'; this.label='Demo beat · 124 BPM';
   },
   registerBeat(now, manual){
-    this.K=1; this.beatCount++; this.sinceBeat=0;
+    this.K=1; this.sinceBeat=0;
+    const g=manual?null:gridBeat();   // an analysed track keeps the count on its phrase grid
+    this.beatCount=g!==null ? g : this.beatCount+1;
     if(!manual){
       this.beatTimes.push(now); if(this.beatTimes.length>24) this.beatTimes.shift();
-      this.bpm = estimateBpm(this.beatTimes) || this.bpm;
+      this.bpm = (g!==null && TRACK.bpm) || estimateBpm(this.beatTimes) || this.bpm;
     }
     this.lastBeatAt=now;
     if(this.onBeat) this.onBeat();
@@ -2978,6 +3561,7 @@ const AE = {
         sd[256+x]=128+40*Math.sin(x*.1+now*3)*Math.sin(now*.7); }
       this.bass=.3+.2*Math.sin(now*1.7); this.mid=.3+.2*Math.sin(now*1.1); this.high=.2; this.level=.3;
       this.energyFast=this.energySlow=.3;
+      intentStep(dt);
       return;
     }
     const an=this.an, freq=this.freq, time=this.time;
@@ -3027,6 +3611,7 @@ const AE = {
     let md=0; for(let i=0;i<1024;i++){ const d=Math.abs(time[i]-128); if(d>md) md=d; }
     const tg=Math.min(12, 90/Math.max(md,4)); this.waveGain+=(tg-this.waveGain)*Math.min(1,dt*3);
     for(let x=0;x<256;x++) sd[256+x]=Math.max(0,Math.min(255,128+(time[x*4]-128)*this.waveGain));
+    featStep(FEAT,freq,time,dt,binHz); intentStep(dt);
   }
 };
 function estimateBpm(times){
@@ -3036,6 +3621,315 @@ function estimateBpm(times){
   iv.sort((a,b)=>a-b); let b=60/iv[Math.floor(iv.length/2)];
   while(b<80) b*=2; while(b>180) b/=2;
   return Math.round(b);
+}
+
+/* =========================================================================
+   MUSIC INTELLIGENCE
+   On top of bass/mid/high and the beat: brightness (spectral centroid), onsets and their density, sustained vs
+   transient energy per band, short and long loudness. A section state machine turns their trends into
+   intro / groove / build / drop / breakdown / outro, and an intent layer (tension, impact, calm, motion) is what
+   scenes respond to, rather than raw frequency bands.
+   For a track file the whole song is analysed ahead: the same features, computed as the analyser would see them at
+   60 fps, give a timeline of sections, drops and a beat grid, so builds can ramp exactly into their drops.
+   ========================================================================= */
+const SECTIONS=['intro','groove','build','drop','breakdown','outro'];
+const SEC_LABEL={intro:'Intro',groove:'Groove',build:'Build',drop:'Drop',breakdown:'Breakdown',outro:'Outro'};
+const ema=(dt,tau)=>1-Math.exp(-dt/tau);
+const clamp01=x=>x<0?0:x>1?1:x;
+const smoothstep=(a,b,x)=>{ const t=clamp01((x-a)/(b-a)); return t*t*(3-2*t); };
+const POW=new Float32Array(256); for(let b=0;b<256;b++) POW[b]=Math.pow(10,(b/255*70-100)/10);
+function makeFeat(){ return {prev:null, ef:[0,0,0], es:[0,0,0], pk:[.1,.1,.1], sus:[0,0,0], trn:[0,0,0], cen:1500, bri:.5,
+  flux:0, fm:.5, fv:.1, armed:true, on:[], dens:0, onset:false, rms:0, loudS:-60, loudL:-60, loudMax:-40, E:0, t:0, lastOn:-9}; }
+/* one analyser frame: freq = byte spectrum (1024 bins), time = byte waveform */
+function featStep(F,freq,time,dt,binHz){
+  F.t+=dt; const N=freq.length;
+  if(!F.prev) F.prev=new Uint8Array(N);
+  const band=(lo,hi)=>{ let a=Math.max(1,Math.floor(lo/binHz)), b=Math.min(N-1,Math.ceil(hi/binHz)), s=0; for(let i=a;i<=b;i++) s+=freq[i]; return s/((b-a+1)*255); };
+  const raw=[band(30,150),band(150,2000),band(2000,12000)];
+  for(let k=0;k<3;k++){   // envelopes with their own attack and release: fast (transients) and slow (sustain)
+    const v=raw[k];
+    F.ef[k]+=(v-F.ef[k])*ema(dt,v>F.ef[k]?.01:.12);
+    F.es[k]+=(v-F.es[k])*ema(dt,v>F.es[k]?.7:2.5);
+    F.pk[k]=Math.max(v,F.pk[k]*Math.exp(-dt/30),.06);
+    F.sus[k]=Math.min(1.2,F.es[k]/F.pk[k]);
+    F.trn[k]=Math.min(1.2,Math.max(0,F.ef[k]-F.es[k])/F.pk[k]*4);
+  }
+  // brightness: power-weighted spectral centroid, 60 Hz to 16 kHz, on a log scale; spectral flux for onsets
+  const a0=Math.max(1,Math.floor(60/binHz)), a1=Math.min(N-1,Math.floor(16000/binHz)), pv=F.prev;
+  let sw=0, sf=0, flux=0;
+  for(let i=1;i<N;i++){ const b=freq[i]; if(i>=a0&&i<=a1){ const p=POW[b]; sw+=p; sf+=p*i; } const d=b-pv[i]; if(d>0) flux+=d; pv[i]=b; }
+  if(sw>1e-9) F.cen+=(sf/sw*binHz-F.cen)*ema(dt,.15);
+  F.bri+=(clamp01(Math.log2(Math.max(F.cen,1)/300)/Math.log2(5000/300))-F.bri)*ema(dt,.5);
+  flux=flux/N; F.flux=flux;
+  const thr=F.fm+1.5*Math.sqrt(F.fv)+.08;
+  F.onset=false;
+  if(F.armed && flux>thr && F.t-F.lastOn>.07){ F.onset=true; F.armed=false; F.lastOn=F.t; F.on.push(F.t); }
+  else if(!F.armed && flux<F.fm+.5*Math.sqrt(F.fv)) F.armed=true;
+  const k=ema(dt,2); F.fm+=(flux-F.fm)*k; F.fv+=((flux-F.fm)*(flux-F.fm)-F.fv)*k;
+  while(F.on.length && F.t-F.on[0]>4) F.on.shift();
+  F.dens+=(F.on.length/4-F.dens)*ema(dt,1);
+  // loudness from the waveform: short (0.4 s), long (12 s), and the loudest recent level as the reference
+  let s2=0; for(let i=0;i<time.length;i+=2){ const x=(time[i]-128)/128; s2+=x*x; }
+  const db=10*Math.log10(s2/(time.length/2)+1e-9);
+  F.loudS+=(db-F.loudS)*ema(dt,.4); F.loudL+=(db-F.loudL)*ema(dt,12);
+  F.loudMax=Math.max(F.loudS,F.loudMax-dt*.12,-45);
+  F.E=clamp01((F.loudS-F.loudMax+16)/16);
+}
+/* live section state machine: trends over the last seconds, with hold times so it never flickers */
+function makeSect(){ return {state:'intro', since:0, cand:'', candT:0, hist:[], acc:0, t:0, tension:0, hadDrop:false, fired:false, lastDrop:-99, noBeat:0, fx:null}; }
+function slopeOf(h,key,n){ const m=Math.min(n,h.length); if(m<10) return 0; let sx=0,sy=0,sxx=0,sxy=0; for(let i=0;i<m;i++){ const x=i*.1, y=h[h.length-m+i][key]; sx+=x; sy+=y; sxx+=x*x; sxy+=x*y; } return (m*sxy-sx*sy)/Math.max(1e-6,m*sxx-sx*sx); }
+function sectStep(S,F,dt,beatAge){
+  S.t+=dt; S.since+=dt; S.fired=false; S.acc+=dt;
+  S.noBeat=beatAge>1.2?S.noBeat+dt:(beatAge<.3&&S.noBeat>0?S.noBeat:0);
+  const E=F.E, low=F.sus[0];
+  if(S.acc>=.1){ S.acc=0; S.hist.push({E,low,dens:Math.min(1,F.dens/8),bri:F.bri}); if(S.hist.length>150) S.hist.shift(); }
+  const h=S.hist, n=h.length; if(n<20) return;
+  const sE=slopeOf(h,'E',60), sB=slopeOf(h,'bri',60), sD=slopeOf(h,'dens',60);
+  let lowMin=9; for(let i=Math.max(0,n-30);i<n;i++) lowMin=Math.min(lowMin,h[i].low);
+  const rising=sE>.02||sB>.015||sD>.02;
+  const enter=st=>{ if(st==='drop'){ S.hadDrop=true; S.fired=true; S.lastDrop=S.t; } S.state=st; S.since=0; S.cand=''; S.candT=0; };
+  const beatsBack=beatAge<.3 && S.noBeat>2.5;
+  // the drop: the low end comes back hard after a build or a bass-less stretch
+  if(S.state!=='drop' && S.t-S.lastDrop>8 && low>.6 && E>.65 && (lowMin<.42 || beatsBack) && (S.state==='build'||S.state==='breakdown'||S.state==='intro'||beatsBack)){ enter('drop'); S.noBeat=0; return; }
+  let want=S.state;
+  if(S.state==='drop' && S.since<12) want='drop';
+  else if(rising && E>.2 && !(S.state==='drop' && low>.5) && !(S.state==='groove' && low>.55)) want='build';
+  else if(E<.6 && low<.45 && !rising) want=S.hadDrop?'breakdown':'intro';
+  else if(S.state==='build' && !rising) want=low>.5&&E>.6?'groove':(S.hadDrop?'breakdown':'intro');
+  else if(E>=.6 && low>=.5 && beatAge<1.5 && S.state!=='drop') want=S.hadDrop?'groove':S.state==='intro'&&S.t<20?'intro':'groove';
+  if(want===S.state){ S.cand=''; S.candT=0; return; }
+  if(S.cand!==want){ S.cand=want; S.candT=0; }
+  S.candT+=dt; if(S.candT>(want==='build'?2:3)) enter(want);
+}
+/* the intent layer read by scenes and the director */
+const INT={section:'intro', sec:0, sectionTime:0, tension:0, impact:0, calm:.6, motion:0, bri:.5, sus:0, trn:0, energy:0,
+  toDrop:-1, dropFired:false, dropStrength:0, src:'live', liveHist:[], liveAcc:0};
+const FEAT=makeFeat(), SECT=makeSect();
+const TRACK={id:0, busy:false, ready:false, progress:0, name:'', dur:0, bpm:0, beat0:0, grid0:0, fps:10, E:null, ten:null, calm:null, sections:[], drops:[], lastT:-1, err:''};
+function trackAt(t){ const s=TRACK.sections; for(let i=0;i<s.length;i++) if(t<s[i].t1) return s[i]; return s[s.length-1]; }
+function curveAt(a,t){ if(!a||!a.length) return 0; const x=Math.max(0,Math.min(a.length-1.001,t*TRACK.fps)), i=x|0, f=x-i; return a[i]*(1-f)+a[i+1]*f; }
+function intentStep(dt){
+  const F=FEAT, S=SECT;
+  sectStep(S,F,dt,AE.sinceBeat);
+  INT.dropFired=false;
+  let sec, secT, tens, calmT, fired=false, strength=1;
+  const tr=TRACK.ready && AE.kind==='file' && AE.el ? TRACK : null;
+  if(tr){
+    const t=AE.el.currentTime, lt=tr.lastT; tr.lastT=t;
+    const s=trackAt(t); sec=s?s.type:'intro'; secT=s?t-s.t0:0;
+    tens=curveAt(tr.ten,t); calmT=curveAt(tr.calm,t);
+    INT.toDrop=-1; for(const d of tr.drops) if(d.t>t){ INT.toDrop=d.t-t; break; }
+    if(lt>=0 && t>lt && t-lt<1.5) for(const d of tr.drops) if(d.t>lt && d.t<=t){ fired=true; strength=d.s; }
+    INT.src='track';
+  } else {
+    sec=S.state; secT=S.since;
+    if(sec==='build') S.tension=Math.min(1,S.tension+dt*(.045+Math.max(0,slopeOf(S.hist,'E',60))*1.5+Math.max(0,slopeOf(S.hist,'bri',60))*1.5));
+    else if(sec==='drop') S.tension*=Math.exp(-dt*2.5);
+    else S.tension+=((sec==='groove'?.25*F.E:.08)-S.tension)*ema(dt,3);
+    tens=S.tension;
+    calmT=sec==='breakdown'?.8+.2*(1-F.E):sec==='intro'?.45+.4*(1-F.E):sec==='build'?.35*(1-tens):sec==='drop'?0:sec==='outro'?.7:.2;
+    fired=S.fired; INT.toDrop=-1; INT.src=AE.kind==='none'?'idle':'live';
+  }
+  if(sec!==INT.section){ INT.section=sec; }
+  INT.sec=SECTIONS.indexOf(sec); INT.sectionTime=secT;
+  INT.impact*=Math.exp(-dt*1.4);
+  if(fired){ INT.impact=Math.max(INT.impact,strength); INT.dropFired=true; INT.dropStrength=strength; }
+  if(F.onset && F.trn[0]>.6 && (sec==='drop'||sec==='groove')) INT.impact=Math.max(INT.impact,.3*Math.min(1,F.trn[0]));
+  INT.tension+=(tens-INT.tension)*ema(dt,.25);
+  INT.calm+=(calmT-INT.calm)*ema(dt,1.5);
+  INT.trn=(F.trn[0]*.5+F.trn[1]*.3+F.trn[2]*.2); INT.sus=(F.sus[0]*.45+F.sus[1]*.35+F.sus[2]*.2);
+  INT.motion+=(clamp01(.45*Math.min(1,F.dens/7)+.35*Math.min(1,INT.trn)+.3*F.E)-INT.motion)*ema(dt,1.2);
+  INT.bri+=(F.bri-INT.bri)*ema(dt,.8);
+  INT.energy=F.E;
+  // a rolling record of the live sections for the timeline strip
+  INT.liveAcc+=dt; if(INT.liveAcc>=.5){ INT.liveAcc=0; INT.liveHist.push([INT.sec,INT.tension]); if(INT.liveHist.length>180) INT.liveHist.shift(); }
+}
+function intentUniforms(pr){
+  gl.uniform1f(pr.u('TEN'),INT.tension); gl.uniform1f(pr.u('IMP'),INT.impact); gl.uniform1f(pr.u('CALM'),INT.calm);
+  gl.uniform1f(pr.u('MOT'),INT.motion); gl.uniform1f(pr.u('BRI'),INT.bri); gl.uniform1f(pr.u('SUS'),INT.sus); gl.uniform1f(pr.u('SEC'),INT.sec);
+}
+
+/* ---- look-ahead: analyse a whole track file ---- */
+const FFTN=2048;
+const FFT=(()=>{ const n=FFTN, rev=new Uint16Array(n), cs=new Float32Array(n/2), sn=new Float32Array(n/2), win=new Float32Array(n);
+  for(let i=0,j=0;i<n;i++){ rev[i]=j; let b=n>>1; while(j&b){ j^=b; b>>=1; } j|=b; }
+  for(let i=0;i<n/2;i++){ cs[i]=Math.cos(2*Math.PI*i/n); sn[i]=-Math.sin(2*Math.PI*i/n); }
+  for(let i=0;i<n;i++) win[i]=.42-.5*Math.cos(2*Math.PI*i/n)+.08*Math.cos(4*Math.PI*i/n);   // Blackman, as the analyser uses
+  return {rev,cs,sn,win};
+})();
+function fftMag(x,re,im,out){
+  const n=FFTN, {rev,cs,sn,win}=FFT;
+  for(let i=0;i<n;i++){ const r=rev[i]; re[i]=x[r]*win[r]; im[i]=0; }
+  for(let s=2;s<=n;s<<=1){ const h=s>>1, st=n/s;
+    for(let i=0;i<n;i+=s) for(let j=0;j<h;j++){ const k=j*st, a=i+j, b=a+h, tr=re[b]*cs[k]-im[b]*sn[k], ti=re[b]*sn[k]+im[b]*cs[k]; re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti; } }
+  for(let i=0;i<n/2;i++) out[i]=Math.hypot(re[i],im[i])/n;
+}
+const yieldNow=()=>new Promise(r=>setTimeout(r,0));
+async function analyseTrack(file){
+  const id=++TRACK.id;
+  Object.assign(TRACK,{busy:true, ready:false, progress:0, name:file.name, sections:[], drops:[], bpm:0, err:'', lastT:-1});
+  renderTimeline();
+  try{
+    const bytes=await file.arrayBuffer(); if(id!==TRACK.id) return;
+    const ab=await new Promise((res,rej)=>{ const p=AE.ctx.decodeAudioData(bytes,res,rej); if(p&&p.then) p.then(res,rej); });
+    if(id!==TRACK.id) return;
+    const sr=ab.sampleRate, len=ab.length, chs=ab.numberOfChannels, mono=new Float32Array(len);
+    for(let c=0;c<chs;c++){ const d=ab.getChannelData(c); for(let i=0;i<len;i++) mono[i]+=d[i]/chs; }
+    // simulate the live analyser at 60 fps: smoothing 0.6, -100..-30 dB to bytes
+    const fps=60, hop=sr/fps, frames=Math.floor((len-FFTN)/hop), binHz=sr/FFTN;
+    const re=new Float32Array(FFTN), im=new Float32Array(FFTN), mag=new Float32Array(FFTN/2), smo=new Float32Array(FFTN/2);
+    const freq=new Uint8Array(FFTN/2), time=new Uint8Array(FFTN), buf=new Float32Array(FFTN);
+    const F=makeFeat(), S=makeSect(), n10=Math.ceil(frames/6);
+    const A={E:new Float32Array(n10), low:new Float32Array(n10), lowR:new Float32Array(n10), dens:new Float32Array(n10), bri:new Float32Array(n10), hi:new Float32Array(n10), live:new Int8Array(n10)};
+    const oenv=new Float32Array(frames), lenv=new Float32Array(frames);
+    let lastLow=0, loPk=0, t0=performance.now();
+    for(let f=0;f<frames;f++){
+      const o=Math.floor(f*hop);
+      for(let i=0;i<FFTN;i++){ const s=mono[o+i]; buf[i]=s; time[i]=Math.max(0,Math.min(255,128+s*128)); }
+      fftMag(buf,re,im,mag);
+      for(let i=0;i<FFTN/2;i++){ smo[i]=.6*smo[i]+.4*mag[i]; const db=20*Math.log10(smo[i]+1e-12); freq[i]=Math.max(0,Math.min(255,(db+100)/70*255)); }
+      featStep(F,freq,time,1/fps,binHz);
+      // onset strength for the tempo: positive change of low and full-band energy
+      let lo=0; for(let i=1;i<=6;i++) lo+=freq[i]; lo/=6*255;
+      lenv[f]=Math.max(0,lo-lastLow); oenv[f]=lenv[f]*3+F.flux/40; lastLow=lo; loPk=Math.max(loPk,lo);
+      if(f%6===5){ A.lowR[(f/6)|0]=loPk; loPk=0; }
+      if(f%6===0){ const k=f/6; A.E[k]=F.loudS; A.low[k]=F.es[0]; A.dens[k]=F.dens; A.bri[k]=F.bri; A.hi[k]=F.es[2];
+        sectStep(S,F,.1,F.t-F.lastOn); A.live[k]=SECTIONS.indexOf(S.state); }
+      if(performance.now()-t0>12){ TRACK.progress=f/frames; renderTimeline(); await yieldNow(); if(id!==TRACK.id) return; t0=performance.now(); }
+    }
+    trackStructure(A,oenv,lenv,fps,len/sr);
+    TRACK.liveSim=A.live;
+    TRACK.busy=false; TRACK.ready=true; TRACK.progress=1;
+    if(TRACK.bpm) AE.bpm=TRACK.bpm;
+  }catch(e){ console.warn(e); if(id===TRACK.id){ TRACK.busy=false; TRACK.err='Could not read this file ahead; following it live.'; } }
+  renderTimeline();
+}
+/* tempo: a pulse train at every candidate BPM (0.25 steps) and phase, scored on the onset strength, with a mild
+   preference for club tempos; ambient music without a pulse gets no grid */
+function tempoOf(env,fps){
+  const n=env.length; let mean=0; for(let i=0;i<n;i++) mean+=env[i]; mean/=Math.max(1,n);
+  const hp=new Float32Array(n), w=Math.round(fps*.5); let run=0;
+  for(let i=0;i<n;i++){ run+=env[i]; if(i>=w) run-=env[i-w]; hp[i]=Math.max(0,env[i]-run/Math.min(i+1,w)); }
+  let m2=0; for(let i=0;i<n;i++) m2+=hp[i]; m2=m2/Math.max(1,n)+1e-9;
+  const raw=bpm=>{ const per=fps*60/bpm; let sMax=0, ph=0;
+    for(let k=0;k<24;k++){ const off=per*k/24; let s=0,c=0; for(let x=off;x<n-1;x+=per){ const i=x|0, f=x-i; s+=hp[i]*(1-f)+hp[i+1]*f; c++; } s/=Math.max(1,c); if(s>sMax){ sMax=s; ph=off; } }
+    return {s:sMax/m2, ph}; };
+  let best={s:0,bpm:0,ph:0};
+  for(let bpm=70;bpm<=190;bpm+=.25){
+    const r=raw(bpm), sc=r.s*Math.exp(-.5*Math.pow(Math.log2(bpm/128)/.9,2));
+    if(sc>best.s) best={s:sc,bpm,ph:r.ph,raw:r.s};
+  }
+  if(best.bpm && best.bpm<100){ const d=raw(best.bpm*2); if(d.s>best.raw*.5) best={s:best.s,bpm:best.bpm*2,ph:d.ph}; }
+  // a real pulse hits most of its beats wherever the music has onsets at all; slow swells that happen to fit a
+  // tempo every third beat do not
+  if(best.bpm){ const per=fps*60/best.bpm, on=f=>{ for(let j=Math.max(0,f-2);j<=Math.min(n-1,f+2);j++) if(hp[j]>m2*2) return true; return false; };
+    let act=0, hit=0; for(let x=best.ph;x<n;x+=per){ const f=Math.round(x); let near=false; for(let q=-2;q<=2;q++) if(q && on(Math.round(x+q*per))) near=true; if(!near&&!on(f)) continue; act++; if(on(f)) hit++; }
+    best.hit=act?hit/act:0; if(best.hit<.55) best.s=0; }
+  return best.s>2.2?{bpm:best.bpm, beat0:best.ph/fps, score:best.s, hit:best.hit}:{bpm:0,beat0:0,score:best.s, hit:best.hit};
+}
+/* structure: per-bar features, drops where the low end returns hard, builds walked back from each drop while the
+   energy keeps rising, breakdowns where it falls away; then tension and calm curves for the whole track */
+function trackStructure(A,oenv,lenv,fps,dur){
+  const n=A.E.length, fr=10;
+  const sm=(a,w)=>{ const o=new Float32Array(a.length); for(let i=0;i<a.length;i++){ let s=0,c=0; for(let j=Math.max(0,i-w);j<=Math.min(a.length-1,i+w);j++){ s+=a[j]; c++; } o[i]=s/c; } return o; };
+  const pct=(a,p)=>{ const s=Array.from(a).sort((x,y)=>x-y); return s[Math.min(s.length-1,Math.floor(p*s.length))]||1e-6; };
+  const loud=sm(A.E,3), lmax=pct(loud,.97);
+  const E=loud.map(v=>clamp01((v-lmax+18)/18));
+  // kick and bass: the 100 ms peak of the sub band, in dB below its loud level (18 dB range, like E)
+  const lr=sm(A.lowR,3), lowP=pct(lr,.95), low=lr.map(v=>Math.max(0,Math.min(1.2,1+(v-lowP)*70/18)));
+  const dens=sm(A.dens,10).map(v=>Math.min(1,v/8)), bri=sm(A.bri,15), hiP=pct(A.hi,.95)||1e-3, hi=sm(A.hi,10).map(v=>Math.min(1.2,v/hiP));
+  const tp=tempoOf(oenv,fps); TRACK.bpm=tp.bpm?Math.round(tp.bpm*2)/2:0; TRACK.tempoScore=tp.score;
+  const bar=TRACK.bpm?240/TRACK.bpm:4;
+  let phase=TRACK.bpm?tp.beat0%(60/TRACK.bpm):0;
+  // bars on the beat grid (the bar phase is settled by the first drop below)
+  const barsFrom=ph=>{ const b=[]; let t=ph%bar; if(t>.05) b.push(0); for(;t<dur;t+=bar) b.push(t); b.push(dur); return b; };
+  const mean=(a,t0,t1)=>{ let s=0,c=0; for(let i=Math.floor(t0*fr);i<Math.min(n,Math.ceil(t1*fr));i++){ s+=a[i]; c++; } return c?s/c:0; };
+  const barFeat=bs=>bs.slice(0,-1).map((t,k)=>({t0:t,t1:bs[k+1],E:mean(E,t,bs[k+1]),low:mean(low,t,bs[k+1]),dens:mean(dens,t,bs[k+1]),bri:mean(bri,t,bs[k+1]),hi:mean(hi,t,bs[k+1])}));
+  let bs=barsFrom(phase), B=barFeat(bs);
+  const findDrops=B=>{ const c=[], m=(k0,k1,f)=>{ let s=0,c=0; for(let k=Math.max(0,k0);k<Math.min(B.length,k1);k++){ s+=f(B[k]); c++; } return c?s/c:0; };
+    const Ip=B.map(b=>.5*b.E+.25*b.dens+.25*(b.bri*.6+Math.min(1,b.hi)*.4)), Ihi=Math.min(pct(Ip,.6),.8*pct(Ip,.98));
+    for(let k=2;k<B.length-1;k++){
+      const gap=Math.min(B[k-1].low,B[k-2].low), preL=m(k-4,k,b=>b.low), preE=m(k-2,k,b=>b.E);
+      const post=m(k,k+2,b=>b.low), postE=m(k,k+2,b=>b.E), held=m(k,k+4,b=>b.low);
+      const postI=(Ip[k]+(Ip[k+1]??Ip[k]))/2, preI=(Ip[k-1]+Ip[k-2])/2;
+      const jump=post-gap, lift=post-preL, ejump=postE-preE;
+      // the lead-in: a dip in the low end or a rising, brightening build
+      const lead=jump>.22 || (lift>.1 && ejump>.1) || (B[k-1].hi>B[Math.max(0,k-5)].hi+.15 && jump>.08);
+      if(TRACK.bpm && postE>.6 && post>.6 && held>.55 && postI>=Ihi && lead) c.push({k, v:jump*.8+lift+ejump*1.2+(postI-preI)*1.5});
+      else if(!TRACK.bpm && postE>.75 && ejump>.18) c.push({k, v:ejump});
+    }
+    const d=[]; c.sort((a,b)=>b.v-a.v).forEach(x=>{ if(d.every(y=>Math.abs(y.k-x.k)>=8)) d.push(x); });
+    // keep only drops within reach of the strongest one (a weaker lift is a build or a groove, not a drop)
+    const top=d.length?d[0].v:0;
+    return d.filter(x=>x.v>top*.4).sort((a,b)=>a.k-b.k).map(x=>({k:x.k, s:clamp01(.4+x.v)})); };
+  let dk=findDrops(B);
+  // refine each drop to the strongest low onset near its bar line, then put the bar grid's downbeat on the first drop
+  // a drop lands on the first strong kick near its bar line (the snare roll before it is not the drop)
+  const refine=t=>{ if(!TRACK.bpm){ let bi=-1,bv=-1; for(let i=Math.max(5,Math.floor((t-2)*fr));i<Math.min(n-5,Math.ceil((t+3)*fr));i++){ const v=loud[i+5]-loud[i-5]; if(v>bv){ bv=v; bi=i; } } return bi>=0?bi/fr:t; }
+    const spb=TRACK.bpm?60/TRACK.bpm:.5, f0=Math.max(0,Math.floor((t-spb*1.2)*fps)), f1=Math.min(lenv.length,Math.ceil((t+spb*1.2)*fps));
+    let mx=0; for(let f=f0;f<f1;f++) mx=Math.max(mx,lenv[f]);
+    if(mx<=0) return t; for(let f=f0;f<f1;f++) if(lenv[f]>=mx*.8) return f/fps; return t; };
+  if(TRACK.bpm && dk.length){
+    const spb=60/TRACK.bpm, t=refine(B[dk[0].k].t0), beatPh=(t-tp.beat0)/spb, snapped=tp.beat0+Math.round(beatPh)*spb;
+    phase=((snapped%bar)+bar)%bar; bs=barsFrom(phase); B=barFeat(bs); dk=findDrops(B);
+  }
+  const drops=dk.map(d=>{ let t=refine(B[d.k].t0); if(TRACK.bpm){ const spb=60/TRACK.bpm, g=phase+Math.round((t-phase)/spb)*spb; if(Math.abs(g-t)<.12) t=g; } return {t, k:d.k, s:d.s}; });
+  TRACK.grid0=drops.length?drops[0].t:phase; TRACK.beat0=phase;
+  // label bars
+  const lab=new Array(B.length).fill('');
+  const I=B.map(b=>.5*b.E+.25*b.dens+.25*(b.bri*.6+Math.min(1,b.hi)*.4));
+  const Is=I.map((v,k)=>(v+(I[k-1]??v)+(I[k+1]??v))/3);
+  let prevEnd=0;
+  drops.forEach((d,j)=>{
+    const lvl=(B[d.k].low+(B[d.k+1]||B[d.k]).low)/2, lE=(B[d.k].E+(B[d.k+1]||B[d.k]).E)/2;
+    let e=d.k+1; const lim=j+1<drops.length?drops[j+1].k:B.length;
+    while(e<lim){ if(B[e].low<lvl*.55||B[e].E<lE-.22) break; e++; }
+    for(let k=d.k;k<e;k++) lab[k]='drop';
+    // build: walk back from the drop while the intensity keeps falling (allowing small dips), 2..32 bars
+    let mn=1; for(let k=prevEnd;k<d.k;k++) mn=Math.min(mn,Is[k]);
+    const floor=mn+.15*(Is[d.k-1]-mn);
+    // walk back while the intensity or the top end (risers) keeps falling; one flat bar is allowed, two end it
+    let b=d.k, flat=0;
+    while(b>prevEnd && d.k-b<32 && Is[b-1]>floor){
+      const j=Math.min(b,d.k-1), dec=Is[b-1]<Is[j]-.01 || B[b-1].hi<B[j].hi-.04;
+      if(dec) flat=0; else if(Is[b-1]<=Is[j]+.025 && flat<1) flat++; else break;
+      b--;
+    }
+    b+=flat;
+    if(d.k-b<2) b=Math.max(prevEnd,d.k-2);
+    for(let k=b;k<d.k;k++) if(!lab[k]) lab[k]='build';
+    d.b=b; prevEnd=e;
+  });
+  const firstEvent=lab.findIndex(x=>x);
+  for(let k=0;k<B.length;k++) if(!lab[k]){
+    const seen=firstEvent>=0&&k>firstEvent;
+    if(!seen) lab[k]='intro';
+    else lab[k]=(B[k].E<.62||B[k].low<.45)?'breakdown':'groove';
+  }
+  // the tail after the last drop that fades out is the outro
+  if(drops.length){ let k=B.length-1; while(k>0 && lab[k]!=='drop' && lab[k]!=='build') k--; if(k<B.length-1 && B.length-1-k>=4) for(let j=k+1;j<B.length;j++) if(lab[j]==='breakdown') lab[j]='outro'; }
+  // merge into sections; absorb one-bar slivers
+  for(let k=1;k<B.length-1;k++) if(lab[k]!==lab[k-1] && lab[k]!==lab[k+1] && lab[k-1]===lab[k+1] && lab[k]!=='drop') lab[k]=lab[k-1];
+  const secs=[]; for(let k=0;k<B.length;k++){ const s=secs[secs.length-1]; if(s && s.type===lab[k]) s.t1=B[k].t1; else secs.push({type:lab[k],t0:B[k].t0,t1:B[k].t1}); }
+  // a drop section starts on the drop itself, not on its bar line
+  drops.forEach(d=>{ const bt=B[d.k].t0, s=secs.find(x=>x.type==='drop' && Math.abs(x.t0-bt)<.01); if(!s) return; const pb=secs.find(x=>Math.abs(x.t1-bt)<.01); if(pb) pb.t1=d.t; s.t0=d.t; });
+  // curves at 10 per second
+  const ten=new Float32Array(n), calm=new Float32Array(n);
+  for(let i=0;i<n;i++){
+    const t=i/fr, s=secs.find(x=>t<x.t1)||secs[secs.length-1], p=clamp01((t-s.t0)/Math.max(.1,s.t1-s.t0)), e=E[i];
+    if(s.type==='build'){ ten[i]=.12+.88*Math.pow(p,1.35); calm[i]=.35*(1-p); }
+    else if(s.type==='drop'){ ten[i]=.25*Math.exp(-(t-s.t0)/1.2)+.05; calm[i]=0; }
+    else if(s.type==='breakdown'){ ten[i]=.08; calm[i]=.8+.2*(1-e); }
+    else if(s.type==='intro'){ ten[i]=.08+.15*e; calm[i]=.45+.4*(1-e); }
+    else if(s.type==='outro'){ ten[i]=.05; calm[i]=.75; }
+    else { ten[i]=.2+.1*e; calm[i]=.2; }
+  }
+  Object.assign(TRACK,{dur, fps:fr, E, ten, calm:sm(calm,8), sections:secs, drops:drops.map(d=>({t:d.t,s:d.s}))});
+}
+/* the beat grid of an analysed track keeps the beat counter on the phrase grid (phrase 1 lands on the first drop) */
+function gridBeat(){
+  if(!(TRACK.ready && TRACK.bpm && AE.kind==='file' && AE.el)) return null;
+  return Math.round((AE.el.currentTime-TRACK.grid0)/(60/TRACK.bpm));
 }
 
 /* Built-in demo track: a small techno loop with sections (intro, drop, breakdown, drop) */
@@ -3090,12 +3984,14 @@ const isVisible=i=>!!SCENES[i] && !(hidable(SCENES[i]) && removedSet.has(SCENES[
 const isSkipped=i=>{ const s=SCENES[i]; return !!s && (s.video ? settings.skipClips.includes(s.name) || s.video.err : settings.disabled.includes(i)); };
 function visibleScenes(){ return SCENES.map((_,i)=>i).filter(isVisible); }
 if(!visibleScenes().length){ removedSet.clear(); settings.removed=[]; }
-let cur = makeVariant(visibleScenes()[0]), prev = null, mixT = 1, transStyle = 0, history=[];
+let cur = makeVariant(visibleScenes().find(i=>SCENES[i].cine) ?? visibleScenes()[0]), prev = null, mixT = 1, transStyle = 0, history=[];
 let holding=false, blackout=false, sinceSwitch=0, beatsSince=0;
 
 /* per-scene parameters: a scene's own value, else the shared (All scenes) value in settings */
 const sceneName=i=>SCENES[i]?SCENES[i].name:'';
-function cfg(k,name){ const o=sceneParams[name===undefined?sceneName(cur.scene):name]; return o && k in o ? o[k] : settings[k]; }
+const SDEF={}; SCENES.forEach(s=>{ if(s.defs) SDEF[s.name]=s.defs; });
+function cfg(k,name){ const n=name===undefined?sceneName(cur.scene):name, o=sceneParams[n]; if(o && k in o) return o[k];
+  const d=SDEF[n]; return d && k in d && settings[k]===DEFAULTS[k] ? d[k] : settings[k]; }
 function modOf(id){ const o=sceneParams[sceneName(cur.scene)]; const m=o&&o.mods&&id in o.mods?o.mods[id]:settings.mods[id]; return m&&m.src?m:null; }
 function tidySP(n){ if(sceneParams[n] && !Object.keys(sceneParams[n]).length) delete sceneParams[n]; }
 function setP(k,v){
@@ -3163,7 +4059,8 @@ function chooseNext(tgt){
   if(mode==='smart'){
     // map recent loudness relative to the long-term average to a target energy 0..2
     const rel=AE.energyFast/Math.max(.05,AE.energySlow);
-    const target = tgt!==undefined ? tgt : AE.kind==='none' ? 1 : rel>1.08 ? 2 : rel<.82 ? 0 : 1;
+    const sec=INT.section, known=AE.kind!=='none' && (INT.src==='track' || SECT.t>20);
+    const target = tgt!==undefined ? tgt : AE.kind==='none' ? 1 : known && (sec==='drop') ? 2 : known && (sec==='breakdown'||sec==='intro') ? 0 : rel>1.08 ? 2 : rel<.82 ? 0 : 1;
     const w=cands.map(i=>{ const d=Math.abs(SCENES[i].energy-target); return d===0?6:d===1?2:.4; });
     let s=w.reduce((a,b)=>a+b,0)*rnd();
     for(let k=0;k<cands.length;k++){ s-=w[k]; if(s<=0) return cands[k]; }
@@ -3177,6 +4074,8 @@ function switchTo(i, opts={}){
   mixT=0;
   const ts=+settings.transStyle;
   transStyle = ts>=0 ? ts : [0,0,1,4,2,3][Math.floor(rnd()*6)];
+  // between cinematic shots the automatic choice is an editor's: a dissolve or a straight cut, never a wipe or iris
+  if(ts<0 && SCENES[cur.scene].cine && (!prev || SCENES[prev.scene].cine)) transStyle=rnd()<.6?0:3;
   if(opts.hard) transStyle=3;
   const pk=cfg('palette');
   if(opts.palObj) palNow=opts.palObj;
@@ -3218,9 +4117,13 @@ AE.onBeat=()=>{
   { const r=Math.round(lfoPos); if(Math.abs(r-lfoPos)<.3) lfoPos+=(r-lfoPos)*.5; }   // keep the LFOs locked to the beat
   const d=$('#beatdot'); d.classList.add('on'); setTimeout(()=>d.classList.remove('on'),90);
   clipBeat();
+  if(isCine(cur.scene)) CINE_DIRS[SCENES[cur.scene].cine].beat(CINE.states.get(cur));
   if(!settings.auto || holding) return;
   if(settings.mode==='smart' && settings.trigger==='beats' && beatsSince===+settings.every-4) queueNext();   // fresh energy match, still time to preload
-  if(settings.trigger==='beats' && beatsSince>=+settings.every) next();
+  // with an analysed track: cuts land on the grid, never in the last bars before a drop, and calm passages hold longer
+  const grid=gridBeat()!==null, ev=+settings.every*(INT.section==='breakdown'&&grid?2:1);
+  if(grid && settings.trigger==='beats'){ if(beatsSince>=ev/2 && AE.beatCount%ev===0 && !(INT.toDrop>0 && INT.toDrop<240/(TRACK.bpm||120)*2)) next(); }
+  else if(settings.trigger==='beats' && beatsSince>=+settings.every) next();
   if(settings.trigger==='phrase' && beatsSince>=Math.max(16,+settings.every) && AE.beatCount%16===0) next();
 };
 let dropCool=0;
@@ -3231,11 +4134,236 @@ function directorUpdate(dt){
   // fallback when there are no beats (ambient music, silence)
   if(settings.trigger!=='time' && sinceSwitch>Math.max(25,+settings.every*1.2) && AE.sinceBeat>4) next();
   // drop detection: sudden jump in bass energy after a quieter stretch
-  if(settings.drops && AE.kind!=='none' && dropCool<=0 && sinceSwitch>3){
-    if(AE.energyFast>AE.energySlow*1.35 && AE.bass>.6 && AE.sinceBeat<.05){ dropCool=12; next({hard:true,newPalette:true,drop:true}); clipDrop(); flash=1.2; }
+  if(settings.drops && AE.kind!=='none' && dropCool<=0 && sinceSwitch>(INT.src==='track'?1:3)){
+    // an analysed track knows its drops; live input uses the energy jump or the section machine's drop
+    const hit=INT.src==='track' ? INT.dropFired : (AE.energyFast>AE.energySlow*1.35 && AE.bass>.6 && AE.sinceBeat<.05) || INT.dropFired;
+    if(hit){ dropCool=12; next({hard:true,newPalette:true,drop:true}); clipDrop(); flash=1.2; }
   }
 }
 
+
+/* =========================================================================
+   OCEAN AT DUSK: direction
+   The music never drives a shader value directly. It sets intent (tension, impact, calm, motion, brightness, the
+   section) and this director turns intent into weather, sea state, light and camera moves, each eased with its own
+   time constants: builds gather a storm and push the camera in, drops land as an impact (a cut, a push and shake,
+   the sun breaking through or lightning in the clouds), breakdowns settle into a glassy golden sea.
+   ========================================================================= */
+const RE_=6360e3, RA_=6420e3, BR_=[5.8e-6,13.5e-6,33.1e-6], BO_=[.65e-6,1.881e-6,.085e-6], BM_=21e-6;
+const atmH=(h0,mu,t)=>{ const r0=RE_+h0; return (h0*(2*RE_+h0)+t*t+2*r0*t*mu)/(Math.sqrt(r0*r0+t*t+2*r0*t*mu)+RE_); };
+const atmTop=(h,mu)=>{ const r=RE_+h; return -r*mu+Math.sqrt(Math.max((RA_-r)*(RA_+r)+r*r*mu*mu,0)); };
+const hgJS=(mu,g)=>(1-g*g)/(4*Math.PI*Math.pow(Math.max(1+g*g-2*g*mu,1e-4),1.5));
+function atmDepth(h,mu,n){ const tl=atmTop(h,mu); let r=0,m=0,o=0,lp=0; for(let j=0;j<n;j++){ const s=(j+1)/n, u=tl*s*s, dl=u-lp, um=lp+dl/2; lp=u; const q=Math.max(atmH(h,mu,um),0); r+=Math.exp(-q/8e3)*dl; m+=Math.exp(-q/1.2e3)*dl; o+=Math.max(0,1-Math.abs(q-25e3)/15e3)*dl; } return [r,m,o]; }
+function sunTransJS(sd,haze){
+  const h=2, r=RE_+h; if(sd[1]< -Math.sqrt(h*(2*RE_+h))/r) return [0,0,0];
+  const [dr,dm,dz]=atmDepth(h,sd[1],40); return [0,1,2].map(k=>Math.exp(-(BR_[k]*dr+BO_[k]*dz+BM_*1.1*haze*dm)));
+}
+function atmoJS(rd,sd,haze){
+  const h0=2, mu=rd[1], tmax=atmTop(h0,mu), nu=rd[0]*sd[0]+rd[1]*sd[1]+rd[2]*sd[2], pr=3/(16*Math.PI)*(1+nu*nu), pm=hgJS(nu,.76);
+  const sr=[0,0,0], sm=[0,0,0]; let odr=0,odm=0,odo=0,tp=0; const N=16;
+  for(let i=0;i<N;i++){
+    const s=(i+1)/N, t=tmax*s*s, ds=t-tp, tm=tp+ds/2; tp=t;
+    const h=Math.max(atmH(h0,mu,tm),0), r=RE_+h, dr=Math.exp(-h/8e3)*ds, dm=Math.exp(-h/1.2e3)*ds;
+    odr+=dr; odm+=dm; odo+=Math.max(0,1-Math.abs(h-25e3)/15e3)*ds;
+    const mus=((RE_+h0)*sd[1]+tm*nu)/r; if(mus< -Math.sqrt(h*(2*RE_+h))/r) continue;
+    const [lr,lm,lo]=atmDepth(h,mus,6);
+    for(let k=0;k<3;k++){ const a=Math.exp(-(BR_[k]*(odr+lr)+BO_[k]*(odo+lo)+BM_*1.1*haze*(odm+lm))); sr[k]+=a*dr; sm[k]+=a*dm; }
+  }
+  return [0,1,2].map(k=>sr[k]*BR_[k]*pr+sm[k]*BM_*haze*pm);
+}
+const OCEAN_LOOKS={
+  golden:{el:3.2,  suni:20,  haze:.65, cover:.3,  dens:1,   base:1300, top:2600, cir:.5, stars:0,  moon:0, storm:0,  mist:.0006, mtn:1,
+          wb:[1.01,1,.97], sat:.92, con:1.05, evc:0,   key:.2,  lmin:.02,  lmax:30, lift:[.0004,.0003,.0006], gamma:[1,1,1], gain:[1,1,1]},
+  blue:  {el:-4.5, suni:20,  haze:1.1, cover:.25, dens:.8,  base:1400, top:2500, cir:.55, stars:.5, moon:0, storm:0,  mist:.0005, mtn:1,
+          wb:[.95,.98,1.05], sat:.88, con:1.03, evc:-.2, key:.16, lmin:.002, lmax:30, lift:[0,.0002,.0005], gamma:[1,1,1], gain:[1,1,1]},
+  storm: {el:7,    suni:20,  haze:1.3, cover:.82, dens:1.6, base:700,  top:3400, cir:.15, stars:0,  moon:0, storm:.5, mist:.0016, mtn:.7,
+          wb:[.96,1,1.04], sat:.7, con:1.08, evc:-.3, key:.17, lmin:.01,  lmax:30, lift:[.0002,.0003,.0005], gamma:[1,1,1], gain:[1,1,1]},
+  moon:  {el:26,   suni:.05, haze:.8,  cover:.3,  dens:.9,  base:1300, top:2400, cir:.45, stars:1,  moon:1, storm:0,  mist:.0005, mtn:1,
+          wb:[.8,.93,1.2], sat:.55, con:1.08, evc:-.6, key:.18, lmin:.012, lmax:30, lift:[0,.0002,.0006], gamma:[1,1,1], gain:[1,1,1]}};
+const LOOK_NAMES={golden:'Golden hour', blue:'Blue hour', storm:'Storm', moon:'Moonlight'};
+const OCEAN_SWELL=[[0,140,.5],[.35,95,.3],[-.28,70,.22],[.6,48,.14]];
+const OCEAN_CHOP=Array.from({length:36},(_,i)=>({a:1.1*Math.sin(i*2.37), f:2*Math.PI/16*Math.pow(1.19,i)}));
+const SHOTS={
+  glide:{h:3.4, pitch:-2.2, fov:40, yaw:.15},
+  low:  {h:2.1, pitch:-1,   fov:35, yaw:.05},
+  side: {h:3,   pitch:-1.8, fov:46, yaw:1.3, move:1},
+  crane:{h:24,  pitch:-7.5, fov:44, yaw:.25, rise:1},
+  high: {h:40,  pitch:-10,  fov:50, yaw:.4},
+  away: {h:5,   pitch:-2.5, fov:42, yaw:2.7}};
+const SHOT_SETS={calm:['crane','high','glide','away'], build:['low','glide'], drop:['low','side','glide','away','high'], groove:['glide','side','away','low']};
+const lerpA=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+const angTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const OceanDir={
+  w:null, lutFrame:-1,
+  newWorld(){
+    const L=OCEAN_LOOKS[cfg('look',SCENES[cur.scene].name)]||OCEAN_LOOKS.golden, sunAz=0;
+    return {frame:-1, L:clone(L), sunAz, el:L.el, storm:L.storm, sun:[0,0,1], SUNT:[1,1,1], AMB:[.1,.1,.1], atT:9, suni:L.suni,
+      ph:new Float64Array(40), wa:sunAz+.9, swa:sunAz+2.4, mtn:sunAz+.55, drive:0, power:0, lastBolt:0, pend:0, cover:L.cover, swell:.6, chop:.08, chopk:.2,
+      glit:0, foam:0, spray:0, punch:0, brk:0, flash:0, fq:[], fpos:[0,1500,4000], cd:[0,0], fd:[0,0], ctime:0, haze:1};
+  },
+  world(){ return this.w||(this.w=this.newWorld()); },
+  frame(v,st,dt){
+    const W=this.world();
+    if(W.frame!==frameNo){ W.frame=frameNo; this.weather(W,dt,SCENES[v.scene].name); }
+    this.camera(v,st,W,dt);
+    return this.look(W,st);
+  },
+  weather(W,dt,name){
+    // the look (Golden hour, Blue hour, Storm, Moonlight) glides over a few seconds
+    const lk=cfg('look',name), tgt=OCEAN_LOOKS[lk]||OCEAN_LOOKS.golden, gk=ema(dt,2.5);
+    for(const k in tgt) W.L[k]=Array.isArray(tgt[k])?lerpA(W.L[k],tgt[k],gk):W.L[k]+(tgt[k]-W.L[k])*gk;
+    const L=W.L, F=FEAT, sec=INT.section, drop=sec==='drop', E=INT.energy, ten=INT.tension, calm=INT.calm, bri=INT.bri;
+    // drive: how fast and hard the music is (tempo, onset density, transients); ambient sits near zero
+    // (an analysed track with no steady pulse has no tempo, whatever the live beat tracker guesses)
+    const bpm=(TRACK.ready&&AE.kind==='file'?TRACK.bpm:AE.bpm)||0, tempo=bpm?clamp01((bpm-95)/65):0;
+    const driveT=clamp01(.55*tempo+.3*Math.min(1,F.dens/8)+.15*Math.min(1,INT.trn*2))*(AE.kind==='none'?.3:1);
+    W.drive+=(driveT-W.drive)*ema(dt,4);
+    // power: a fast, bright, dense drop is a full storm; a slow or dark one only darkens the sky
+    const pw=smoothstep(.38,.62,W.drive+.1*Math.min(1,F.dens/3));
+    W.power+=((drop?pw*Math.min(1,E*1.2):0)-W.power)*ema(dt,drop?1.5:2.5);
+    const stormT=clamp01(L.storm+ten*.45*(.3+W.drive)+W.power*.9+INT.impact*.15*W.drive);
+    W.storm+=(stormT-W.storm)*ema(dt,stormT>W.storm?2.5:calm>.5?3:9);
+    W.cover+=(Math.max(.04,Math.min(.97,L.cover+(.45-bri)*.45+ten*.4+W.storm*.4-calm*.1))-W.cover)*ema(dt,4);
+    const swellT=.35+F.sus[0]*(.4+.6*E)+ten*.6+W.storm*2.2+(drop?.4+.6*W.drive:0);
+    W.swell+=(swellT-W.swell)*ema(dt,swellT>W.swell?2:5);
+    W.chop+=((.03+F.sus[1]*.12+INT.motion*.15+ten*.25+W.storm*1.1+W.drive*.45)*(1-.55*calm)-W.chop)*ema(dt,1.5);
+    W.chopk=.15+.5*clamp01(W.chop);
+    // the sea moves on: phases accumulate (no jumps when the speed changes)
+    const sp=.75+.5*W.drive+.3*W.storm, TAU_=2*Math.PI;
+    for(let i=0;i<36;i++) W.ph[i]=(W.ph[i]+Math.sqrt(9.81*OCEAN_CHOP[i].f)*dt*sp)%TAU_;
+    for(let i=0;i<4;i++) W.ph[36+i]=(W.ph[36+i]+Math.sqrt(9.81*TAU_/OCEAN_SWELL[i][1])*dt*sp)%TAU_;
+    const wv=(4+18*W.chop)*dt; W.cd[0]+=Math.sin(W.wa)*wv/3200; W.cd[1]+=Math.cos(W.wa)*wv/3200;
+    W.fd[0]+=Math.sin(W.wa)*dt*(.6+W.chop); W.fd[1]+=Math.cos(W.wa)*dt*(.6+W.chop);
+    W.ctime+=dt*(1+3*W.storm);
+    // events
+    if(INT.dropFired){
+      W.punch=INT.dropStrength; W.spray=1;
+      W.pend=2.5;   // what the drop opens into is decided once the riser has gone and the drop itself is heard
+    }
+    if(W.pend>0 && (W.pend-=dt)<=0){
+      if(bri>.28 && pw<.5) W.brk=1-pw;                          // a warm, unhurried drop: the sun breaks through
+      else if(pw>=.5) this.lightning(W,3);                      // a fast, bright one: the storm lets go
+    }
+    if(W.power>.5 && drop && F.onset && F.trn[0]>.35 && T-W.lastBolt>2.5 && Math.random()<.1*W.power){ W.lastBolt=T; this.lightning(W,1+(Math.random()<.4)); }
+    W.brk*=Math.exp(-dt/14); W.punch*=Math.exp(-dt/1.6); W.spray*=Math.exp(-dt/.7);
+    W.flash=0; W.fq=W.fq.filter(q=>T-q[0]<1.2); for(const q of W.fq) if(T>=q[0]) W.flash+=q[1]*Math.exp(-(T-q[0])*12);
+    W.glit+=(clamp01(F.sus[2]*1.1+F.trn[2]*.8)*(1-.7*W.cover)-W.glit)*ema(dt,.3);
+    W.foam=Math.max(0,Math.min(1.2,(W.chop-.22)*1.3+W.storm*.5+W.punch*.4+W.spray*.3));
+    W.haze=L.haze*(1+W.storm*.9)+calm*.25;
+    // the sun sinks a little through builds and rises in calm passages; light dims and cools with tension
+    W.el+=(L.el+1.2*calm-.9*ten-W.el)*ema(dt,10);
+    const el=W.el*Math.PI/180; W.sun=[Math.sin(W.sunAz)*Math.cos(el),Math.sin(el),Math.cos(W.sunAz)*Math.cos(el)];
+    W.suni=L.suni*(1-.35*ten)*(1-.45*W.storm);
+    W.atT+=dt;
+    if(W.atT>.2){ W.atT=0;
+      const tr=sunTransJS(W.sun,W.haze); W.SUNT0=tr.map(v=>v*W.suni);
+      let a=[0,0,0], ws=0;   // sky light: cosine-weighted average of the sky
+      for(const e of [6,22,45,72]) for(let k=0;k<6;k++){ const ee=e*Math.PI/180, az=k/6*2*Math.PI, d=[Math.sin(az)*Math.cos(ee),Math.sin(ee),Math.cos(az)*Math.cos(ee)];
+        const c=atmoJS(d,W.sun,W.haze), w=Math.sin(ee)*Math.cos(ee); a=a.map((v,j)=>v+c[j]*w); ws+=w; }
+      W.AMB0=a.map(v=>v/ws*W.suni);
+    }
+    const g=(W.AMB0[0]*.3+W.AMB0[1]*.5+W.AMB0[2]*.2+(W.SUNT0[0]+W.SUNT0[1]+W.SUNT0[2])*.01), oc=W.cover*.7;
+    W.AMB=W.AMB0.map(v=>v*(1-oc)+g*oc+W.flash*.25);
+    W.SUNT=W.SUNT0.map(v=>v*(1-.55*W.cover*W.cover));
+  },
+  lightning(W,n){
+    const cam=this.lastCam, a=(cam?cam.yaw:W.sunAz)+(Math.random()-.5)*1.4, d=2500+Math.random()*5000;
+    W.fpos=[Math.sin(a)*d, W.L.base+300+Math.random()*700, Math.cos(a)*d];
+    let t=T; for(let i=0;i<n;i++){ W.fq.push([t,(i?.5:1)*(4+Math.random()*4)]); t+=.06+Math.random()*.14; }
+  },
+  swellAt(W,x,z){ let h=0; for(let i=0;i<4;i++){ const [ao,lw,a]=OCEAN_SWELL[i], an=W.swa+ao; h+=a*(Math.exp(Math.sin((Math.sin(an)*x+Math.cos(an)*z)*2*Math.PI/lw+W.ph[36+i])-1)-.466); } return h*1.6*W.swell; },
+  newShot(c,set,v,hard){
+    const list=SHOT_SETS[set], opts=list.filter(s=>s!==c.shot), s=opts[Math.floor(rnd()*opts.length)];
+    c.shot=s; c.set=set; c.shotT=0; c.yo=(rnd()-.5)*.6; if(rnd()<.4) c.side=-c.side;
+    if(hard){ const S=SHOTS[s]; c.h=S.rise?3:S.h; c.yaw=this.world().sunAz+c.side*(S.yaw+c.yo); c.off[0]+=(rnd()-.5)*600; c.off[1]+=(rnd()-.5)*600; c.lastCut=T; c.sy=c.sv=0; }
+  },
+  setFor(sec){ return sec==='build'?'build':sec==='drop'?'drop':sec==='groove'?'groove':'calm'; },
+  camera(v,st,W,dt){
+    let c=st.c;
+    const sec=INT.section, ten=INT.tension, calm=INT.calm;
+    if(!c){ const set=this.setFor(sec), l=SHOT_SETS[set], shot=l[Math.floor(v.P[2]*l.length)%l.length], S=SHOTS[shot];
+      c=st.c={shot, set, shotT:0, side:v.P[1]<.5?-1:1, yo:(v.P[0]-.5)*.7, off:[v.P[3]*8000,v.P[0]*8000], h:S.rise?3:S.h, yaw:0, sy:0, sv:0, push:0, shk:0, fk:0, focus:60, ap:1, lastCut:-99};
+      c.yaw=W.sunAz+c.side*(S.yaw+c.yo); }
+    c.shotT+=dt;
+    // shot changes: calm passages re-frame slowly; the build gets the push-in; drops cut (see oceanBeat)
+    const set=this.setFor(sec);
+    if(set==='calm' && c.shotT>24) this.newShot(c,'calm',v,false);
+    else if(set==='build' && c.set!=='build' && c.shotT>3) this.newShot(c,'build',v,false);
+    if(INT.dropFired && v===cur){
+      if(c.shotT>4 && (c.shot==='crane'||c.shot==='high'||c.set!=='drop')){ this.newShot(c,'drop',v,true); st.cut=true; }
+      c.push+=5*(.4+W.drive); c.shk=.008+.02*W.drive*INT.dropStrength; c.fk=1;
+    }
+    const S=SHOTS[c.shot];
+    let hT=S.rise?3+(S.h-3)*clamp01(c.shotT/16)*(2-clamp01(c.shotT/16)):S.h;
+    if(!S.rise && c.shot!=='high') hT*=1-.35*ten;
+    hT+=calm*1.5;
+    c.h+=(hT-c.h)*ema(dt,2.5);
+    c.yaw+=angTo(c.yaw,W.sunAz+c.side*(S.yaw+c.yo)+.1*Math.sin(T*.031+v.tt))*ema(dt,5);
+    const speed=(1.2+W.drive*8+ten*4)*(1-.5*calm)+c.push; c.push*=Math.exp(-dt/1.3);
+    const md=c.yaw+(S.move?c.side*Math.PI/2:0), dx=Math.sin(md)*speed*dt, dz=Math.cos(md)*speed*dt;
+    c.off[0]+=dx; c.off[1]+=dz;
+    // ride the swell; micro-impacts on a spring; shake decays naturally
+    const fx=Math.sin(c.yaw), fz=Math.cos(c.yaw), x=c.off[0], z=c.off[1];
+    const sw=this.swellAt(W,x,z), sF=(this.swellAt(W,x+fx*4,z+fz*4)-this.swellAt(W,x-fx*4,z-fz*4))/8, sR=(this.swellAt(W,x+fz*4,z-fx*4)-this.swellAt(W,x-fz*4,z+fx*4))/8;
+    c.sv+=(-55*c.sy-8*c.sv)*dt; c.sy+=c.sv*dt;
+    c.shk*=Math.exp(-dt/.8); c.fk*=Math.exp(-dt/1.2);
+    const n1=Math.sin(T*31.7)*.6+Math.sin(T*19.3+1.3)*.4, n2=Math.sin(T*27.1+2)*.6+Math.sin(T*41.9)*.4;
+    const y=sw*.85+c.h+W.chop*.9+c.sy;
+    const pitch=S.pitch*Math.PI/180+sF*.35+c.shk*n1-ten*.008, roll=-sR*.4+c.shk*n2*.7+.015*Math.sin(T*.21+v.tt)*(.3+W.swell*.3);
+    const fov=(S.fov*(1-.14*ten)-5*c.fk)*Math.PI/180, fl=1/Math.tan(fov/2);
+    // basis: forward, right, up, then roll
+    const cp=Math.cos(pitch), Z=[fx*cp,Math.sin(pitch),fz*cp];
+    let X=[fz,0,-fx]; let Y=[X[1]*Z[2]-X[2]*Z[1],X[2]*Z[0]-X[0]*Z[2],X[0]*Z[1]-X[1]*Z[0]];
+    if(Y[1]<0){ X=X.map(v=>-v); Y=Y.map(v=>-v); }
+    const cr=Math.cos(roll), sr=Math.sin(roll), Xr=X.map((v,k)=>v*cr+Y[k]*sr), Yr=Y.map((v,k)=>v*cr-X[k]*sr);
+    // last frame's camera, moved into this frame's local patch (the camera always sits at x=z=0)
+    if(st.prevCam && !st.cut) st.prevCam={...st.prevCam,P:[-dx,st.prevCam.P[1],-dz]};
+    st.cam={P:[0,y,0],X:Xr,Y:Yr,Z,fl}; c.y=y;
+    if(v===cur) this.lastCam=c;
+    // focus on the water the camera looks at; shallow depth of field in builds, deep in calm passages
+    const fT=pitch< -.004?Math.max(6,Math.min(400,y/Math.sin(-pitch))):250;
+    c.focus+=(fT-c.focus)*ema(dt,.6);
+    c.ap+=((.2+1.3*ten+(sec==='drop'?.3:0)+(S.h<3?.3:0))*(1-.7*calm)-c.ap)*ema(dt,1);
+  },
+  beat(st){
+    const W=this.world(), c=st&&st.c; if(!c) return;
+    const k=Math.min(1,FEAT.trn[0]+.15), sec=INT.section;
+    c.sv-=(.35+.8*W.drive)*k*(sec==='drop'?1:.45)*(1-INT.calm);
+    W.spray=Math.max(W.spray,.5*W.drive*k*(W.chop>.25?1:.3));
+    if(sec==='drop' && AE.beatCount%16===0 && T-c.lastCut>7-3*W.drive && c.shotT>6-3*W.drive){ this.newShot(c,'drop',null,true); st.cut=true; }
+  },
+  look(W,st){
+    const L=W.L, c=st.c, ten=INT.tension, calm=INT.calm;
+    const warm=Math.max(-1,Math.min(1,calm*.5+INT.bri*.25-ten*.55-W.storm*.5+W.brk*.35));
+    const o=st.look||(st.look={});
+    Object.assign(o,{key:L.key, evc:L.evc-.3*ten-.9*W.storm+.7*W.punch, lmin:L.lmin, lmax:L.lmax, adaptUp:1.6, adaptDn:.8,
+      bloom:.05+.03*W.brk, grain:.02+.012*W.storm, vig:.5, ca:.0012,
+      sat:L.sat*(1-.35*W.storm+.08*calm), con:L.con*(1+.08*ten+.1*W.storm+.06*W.punch),
+      wb:[L.wb[0]*(1+.07*warm),L.wb[1],L.wb[2]*(1-.08*warm)], lift:L.lift, gamma:L.gamma, gain:L.gain,
+      focus:c.focus, aperture:c.ap, maxBlur:8, shutter:.5});
+    return o;
+  },
+  lutUniforms(p){ const W=this.world(); gl.uniform3fv(p.u('SUN'),W.sun); gl.uniform1f(p.u('SUNI'),W.suni); gl.uniform1f(p.u('HAZE'),W.haze); },
+  uniforms(pr,v,st){
+    const W=this.world(), L=W.L, c=st.c, TAU_=2*Math.PI, ph=st.ph||(st.ph=new Float32Array(40)), x=c.off[0], z=c.off[1];
+    for(let i=0;i<36;i++){ const an=W.wa+OCEAN_CHOP[i].a; ph[i]=((W.ph[i]+(Math.sin(an)*x+Math.cos(an)*z)*OCEAN_CHOP[i].f)%TAU_+TAU_)%TAU_; }
+    for(let i=0;i<4;i++){ const an=W.swa+OCEAN_SWELL[i][0]; ph[36+i]=((W.ph[36+i]+(Math.sin(an)*x+Math.cos(an)*z)*TAU_/OCEAN_SWELL[i][1])%TAU_+TAU_)%TAU_; }
+    gl.uniform1fv(pr.u('PH'),ph);
+    gl.uniform3fv(pr.u('SUN'),W.sun); gl.uniform3fv(pr.u('SUNT'),W.SUNT); gl.uniform3fv(pr.u('AMB'),W.AMB);
+    gl.uniform1f(pr.u('DISC'),L.moon>.5?350:800); gl.uniform1f(pr.u('MOON'),L.moon);
+    gl.uniform1f(pr.u('SWELL'),W.swell); gl.uniform1f(pr.u('CHOP'),W.chop); gl.uniform1f(pr.u('CHOPK'),W.chopk);
+    gl.uniform1f(pr.u('WA'),W.wa); gl.uniform1f(pr.u('SWA'),W.swa);
+    gl.uniform1f(pr.u('CLOUD'),W.cover); gl.uniform1f(pr.u('CDENS'),L.dens*(1+.9*W.storm)); gl.uniform1f(pr.u('CBASE'),L.base-400*W.storm); gl.uniform1f(pr.u('CTOP'),L.top+600*W.storm); gl.uniform1f(pr.u('CIR'),L.cir*(1-.6*W.storm));
+    gl.uniform1f(pr.u('SUNBRK'),W.brk); gl.uniform1f(pr.u('CTIME'),W.ctime);
+    gl.uniform2f(pr.u('COFF'),W.cd[0]+x/3200,W.cd[1]+z/3200);
+    const fp=256/.35; gl.uniform2f(pr.u('FOFF'),((x+W.fd[0])%fp+fp)%fp,((z+W.fd[1])%fp+fp)%fp);
+    gl.uniform2f(pr.u('GOFF'),(x%32+32)%32,(z%32+32)%32);   // the glitter cells repeat every 32 m
+    gl.uniform1f(pr.u('GLIT'),W.glit); gl.uniform1f(pr.u('FOAM'),W.foam); gl.uniform1f(pr.u('MIST'),L.mist+W.storm*.0012+W.spray*.004);
+    gl.uniform1f(pr.u('HAZE'),W.haze); gl.uniform1f(pr.u('STARS'),L.stars*(1-W.cover)); gl.uniform1f(pr.u('MTN'),W.mtn); gl.uniform1f(pr.u('MTNA'),L.mtn);
+    gl.uniform4f(pr.u('FLASH'),W.fpos[0],W.fpos[1],W.fpos[2],W.flash);
+  }
+};
+const CINE_DIRS={ocean:OceanDir};
 
 /* =========================================================================
    PRESETS: saved settings + captured looks (scene + variation + colours)
@@ -3406,6 +4534,7 @@ function syncControls(){
    ========================================================================= */
 let hudT=0, perfT=0, statT=0, last=performance.now(), T=0, flash=0, pp=0, blackLvl=1, uiMeterT=0, modT=0, layerV=null;
 function drawScene(v, target, tt){
+  if(SCENES[v.scene] && SCENES[v.scene].cine) return drawCine(v,target,tt);
   const pr=sceneProg(v.scene) || sceneProg(0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,target.f); gl.viewport(0,0,W,Hh);
   gl.useProgram(pr.p);
@@ -3416,7 +4545,8 @@ function drawScene(v, target, tt){
   gl.uniform1f(pr.u('B'),AE.bass*ra); gl.uniform1f(pr.u('M'),AE.mid*ra); gl.uniform1f(pr.u('H'),AE.high*ra);
   gl.uniform1f(pr.u('L'),AE.level*ra); gl.uniform1f(pr.u('K'),Math.min(1.5,AE.K*ra)); gl.uniform1f(pr.u('RA'),ra);
   gl.uniform1f(pr.u('BC'),AE.beatCount); gl.uniform1f(pr.u('BP'),AE.beatCount+Math.min(AE.sinceBeat/(60/(AE.bpm||120)),.999)); gl.uniform1f(pr.u('BT'),Math.min(AE.sinceBeat,10));
-  gl.uniform1f(pr.u('MI'),symN(PV.sym)?0:v.MI); gl.uniform4fv(pr.u('P'),v.P);   // the Symmetry effect replaces a variation's own mirror
+  gl.uniform1f(pr.u('MI'),symN(PV.sym)?0:v.MI); gl.uniform4fv(pr.u('P'),v.P);
+  intentUniforms(pr);   // the Symmetry effect replaces a variation's own mirror
   const sv=SCENES[v.scene]&&SCENES[v.scene].video;
   // the scene on screen uses the live (modulated, eased) values; a fading-out scene or the layer uses its own settings
   const own=v===cur, pv=k=>own?PV[k]:+cfg(k,SCENES[v.scene].name);
@@ -3436,7 +4566,7 @@ function drawScene(v, target, tt){
 let TTacc=0, frameNo=0, fpsN=0, fpsT=0, renderFps=0;
 function frame(now){
   requestAnimationFrame(frame); frameNo++;
-  const dt=Math.min(.1,(now-last)/1000); last=now; T+=dt;
+  const dt=Math.min(.1,(now-last)/1000); last=now; T+=dt; CINE.dt=dt;
   fpsN++; fpsT+=dt; if(fpsT>=1){ renderFps=fpsN/fpsT; fpsN=0; fpsT=0; }
   resize();
   AE.update(dt);
@@ -3456,6 +4586,8 @@ function frame(now){
   else { for(let k=0;k<4;k++) for(let c=0;c<3;c++) palGc[k][c]+=(tp.grad[k][c]-palGc[k][c])*gk; palM+=(1-palM)*gk; palN=tp.n; }
 
   syncVideos(dt);
+  cineAutoStep(dt); if(frameNo%120===0) cineSweep();
+  const cineNow=isCine(cur.scene);
   gl.bindBuffer(gl.ARRAY_BUFFER,quad);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,specTex);
   gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,256,2,gl.LUMINANCE,gl.UNSIGNED_BYTE,specData);
@@ -3480,7 +4612,7 @@ function frame(now){
   gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D,layerOn?tL.t:tA.t); gl.uniform1i(postProg.u('LY'),3);
   gl.uniform2f(postProg.u('R'),W,Hh);
   gl.uniform1f(postProg.u('MX'),prev?mixT:1); gl.uniform1f(postProg.u('TS'),transStyle);
-  gl.uniform1f(postProg.u('TR'),Math.min(.95,PV.trails)); gl.uniform1f(postProg.u('CH'),settings.chroma?1:0);
+  gl.uniform1f(postProg.u('TR'),Math.min(.95,PV.trails)); gl.uniform1f(postProg.u('CH'),settings.chroma?(cineNow?.2:1):0);
   gl.uniform1f(postProg.u('K'),Math.min(1.5,AE.K*PV.react/50)); gl.uniform1f(postProg.u('FZ'),.985);
   gl.uniform1f(postProg.u('T'),T); gl.uniform1f(postProg.u('BC'),AE.beatCount);
   gl.uniform1f(postProg.u('LM'),layerOn?PV.layerMix/100:0); gl.uniform1f(postProg.u('LB'),Math.max(0,BLENDS.indexOf(cfg('layerBlend'))));
@@ -3490,7 +4622,8 @@ function frame(now){
   gl.uniform1f(postProg.u('SPA'),spinA); gl.uniform1f(postProg.u('VG'),PV.vig/100*1.5); gl.uniform1f(postProg.u('FG'),Math.pow(2,(50-PV.fill)/50*1.3));
   const cm=colourMatrix(); gl.uniformMatrix3fv(postProg.u('CM'),false,cm.m); gl.uniform3f(postProg.u('CO'),cm.o,cm.o,cm.o);
   flash=Math.max(0,flash-dt*3);
-  const strobeAmt = (settings.strobe ? Math.pow(AE.K,3)*(AE.bass>.55?.45:.12) : 0) + flash*.8;
+  // cinematic scenes carry their own impact (exposure punch, lightning), so the white strobe and drop flash stay subtle
+  const strobeAmt = ((settings.strobe ? Math.pow(AE.K,3)*(AE.bass>.55?.45:.12) : 0) + flash*.8)*(cineNow?.2:1);
   gl.uniform1f(postProg.u('FL'),Math.min(1,strobeAmt));
   const fc=[0,1,2].map(c=>palCur[0][c]*(1-palM)+palM*(palGc[0][c]+palGc[1][c]+palGc[2][c]+palGc[3][c])/4);
   gl.uniform3f(postProg.u('FCOL'),.8+.2*fc[0],.8+.2*fc[1],.8+.2*fc[2]);
@@ -3524,6 +4657,8 @@ function frame(now){
   if(settings.perf && uiVisible && perfT>.05){ perfT=0; updatePerf(); }
   statT+=dt;
   if(uiVisible && statT>.5){ statT=0; renderStats(); }
+  cineUiT+=dt;
+  if(uiVisible && cineUiT>.12){ cineUiT=0; renderTimeline(); renderCineStats(); }
   modT+=dt;
   if(uiVisible && modT>.033){ modT=0;   // moving marker on modulated sliders
     for(const p of PARAMS) if(p.row.classList.contains('modded')) p.row.style.setProperty('--m',((PV[p.id]-p.min)/(p.max-p.min)).toFixed(3));
@@ -3551,7 +4686,7 @@ function toast(name, sub){ const t=$('#toast'); t.innerHTML=name+(sub?'<small>'+
 function setStatus(s){ $('#status').textContent=s; }
 
 const sceneWrap=$('#scenes');
-const CATS=[['loops','Club VJ loops'],['grids','Neon grids'],['abstract','Abstract'],['psych','Psychedelic'],['chars','Cyber characters'],['land','Landscapes & timelapses'],['video','Your video clips']];
+const CATS=[['cinematic','Cinematic'],['loops','Club VJ loops'],['grids','Neon grids'],['abstract','Abstract'],['psych','Psychedelic'],['chars','Cyber characters'],['land','Landscapes & timelapses'],['video','Your video clips']];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function tileHTML(i,hk){
   const s=SCENES[i], v=s.video;
@@ -3568,7 +4703,8 @@ function tileTitle(i){
   if(!v) return s.name+e;
   return s.name+(v.w?' — '+v.w+'×'+v.h:'')+(v.fps?' · '+v.fps+' fps':'')+(v.dur?' · '+fmtDur(v.dur):'')+(v.copying!==undefined?' · saving into this browser':v.kind==='session'?' · this session only':v.kind==='copy'?' · saved in this browser':v.kind==='dir'?' · linked folder':'')+e;
 }
-const hotkeys=()=>new Map(visibleScenes().slice(0,10).map((i,k)=>[i,(k+1)%10]));   // number keys follow the visible scenes
+const displayOrder=()=>{ const vis=visibleScenes(); return CATS.flatMap(([c])=>vis.filter(i=>SCENES[i].cat===c)); };
+const hotkeys=()=>new Map(displayOrder().slice(0,10).map((i,k)=>[i,(k+1)%10]));   // number keys follow the scene list
 function refreshTile(i){ const b=sceneWrap.querySelector('button[data-i="'+i+'"]'); if(!b) return; b.innerHTML=tileHTML(i,hotkeys().get(i)); b.title=tileTitle(i); }
 function buildSceneButtons(){
   sceneWrap.innerHTML='';
@@ -4329,7 +5465,7 @@ function syncParamUI(){
   $('#lensStyle').value=cfg('lensStyle'); $('#layerBlend').value=cfg('layerBlend');
   const ly=$('#layer'); ly.value=cfg('layer'); if(ly.value!==cfg('layer')) ly.value='';
   palSel.value=cfg('palette'); if(palSel.value!==String(cfg('palette'))) palSel.value='auto';
-  renderPalChips(); refreshColourEditor(); updateScopeUI(); updateLibraryUI(); renderClipBox();
+  renderPalChips(); refreshColourEditor(); updateScopeUI(); updateLibraryUI(); renderClipBox(); renderCineBox();
   if(!modPop.hidden) fillModPop();
 }
 // double-click a row, or long-press its name or value, to reset that slider
@@ -4341,6 +5477,58 @@ panesEl.addEventListener('dblclick',e=>{ if(midi.learning) return; const r=e.tar
   panesEl.addEventListener('pointermove',e=>{ if(xy && Math.hypot(e.clientX-xy[0],e.clientY-xy[1])>8) clearTimeout(t); });
   ['pointerup','pointercancel'].forEach(ev=>panesEl.addEventListener(ev,()=>clearTimeout(t)));
 }
+
+/* ---------- cinematic scenes: Light (look) select, live intent readout, quality and frame rate ---------- */
+const isCine=i=>!!(SCENES[i]&&SCENES[i].cine);
+function renderCineBox(){
+  const on=isCine(cur.scene); $('#cineBox').hidden=!on; panelEl.classList.toggle('is-cine',on);
+  if(on) $('#look').value=cfg('look');
+}
+$('#look').onchange=e=>{ setP('look',e.target.value); updateTitle(); toast(esc(LOOK_NAMES[e.target.value]||''),'light'); };
+const CQ_OPTS=['auto','0','1','2','3'];
+$('#cineQ').value=settings.cineQ; $('#cineQ').onchange=e=>{ settings.cineQ=e.target.value; save(); if(settings.cineQ==='auto'){ CINE.tier=-1; CINE.auto.cap=3; } };
+let cineUiT=0;
+function renderCineStats(){
+  const fo=$('#fpsOut'), shown=T-CINE.lastUse<.5;
+  const tier=shown&&CINE.shown!==undefined?CQ[CINE.shown]:null, t=CINE.t;
+  fo.textContent=Math.round(renderFps)+' fps'+(tier?' · '+tier.name+(settings.cineQ==='auto'?' (auto)':'')+(t?' · '+t.w+'×'+t.h:'')+(CINE.hdr?'':' · 8-bit'):'');
+  if(!$('#cineBox').hidden){
+    const W=OceanDir.w, pc=v=>Math.round(v*100)+'%';
+    $('#cineInt').innerHTML='<b>'+SEC_LABEL[INT.section]+'</b>'+(INT.toDrop>0&&INT.toDrop<60?' · drop in '+INT.toDrop.toFixed(1)+' s':'')
+      +'<br>tension '+pc(INT.tension)+' · impact '+pc(INT.impact)+' · calm '+pc(INT.calm)+' · motion '+pc(INT.motion)
+      +(W?'<br>storm '+pc(W.storm)+' · swell '+W.swell.toFixed(1)+' m · chop '+W.chop.toFixed(2)+' m · drive '+pc(W.drive):'');
+  }
+}
+
+/* ---------- timeline strip: the analysed track (sections, drops, tension, playhead; click to seek) or, for live
+   input, the last 90 seconds as the engine heard them ---------- */
+const SEC_COL={intro:'#56606b',groove:'#3f7a72',build:'#b98a3e',drop:'#b8553f',breakdown:'#4b6a99',outro:'#4a4d52'};
+function renderTimeline(){
+  const cv=$('#tl'); if(!cv) return;
+  const dpr=Math.min(2,devicePixelRatio||1), w=Math.max(10,cv.clientWidth), h=Math.max(10,cv.clientHeight);
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
+  const c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,w,h);
+  const info=$('#tlInfo'), file=AE.kind==='file';
+  const curve=(n,get)=>{ c.beginPath(); for(let i=0;i<n;i++){ const x=i/(n-1)*w, y=h-3-get(i)*(h-8); i?c.lineTo(x,y):c.moveTo(x,y); } c.strokeStyle='rgba(255,255,255,.75)'; c.lineWidth=1.25; c.stroke(); };
+  if(file && TRACK.busy){
+    c.fillStyle='rgba(255,255,255,.06)'; c.fillRect(0,0,w,h); c.fillStyle='rgba(255,255,255,.22)'; c.fillRect(0,0,w*TRACK.progress,h);
+    info.textContent='Reading the track ahead… '+Math.round(TRACK.progress*100)+'%'; return;
+  }
+  if(file && TRACK.ready){
+    const d=TRACK.dur||1;
+    for(const s of TRACK.sections){ c.fillStyle=SEC_COL[s.type]; c.fillRect(s.t0/d*w,0,Math.max(1,(s.t1-s.t0)/d*w)-1,h); }
+    curve(TRACK.ten.length,i=>TRACK.ten[i]);
+    c.fillStyle='#fff'; for(const dr of TRACK.drops){ const x=dr.t/d*w; c.beginPath(); c.moveTo(x-4,0); c.lineTo(x+4,0); c.lineTo(x,6); c.fill(); }
+    const t=AE.el?AE.el.currentTime:0, x=t/d*w; c.fillStyle=getComputedStyle(cv).color; c.fillRect(x-1,0,2,h);
+    info.innerHTML='<b>'+SEC_LABEL[INT.section]+'</b>'+(INT.toDrop>0?' · drop in '+INT.toDrop.toFixed(1)+' s':'')+' · '+(TRACK.bpm?TRACK.bpm+' BPM':'no steady beat')+' · '+TRACK.drops.length+' drop'+(TRACK.drops.length===1?'':'s');
+    return;
+  }
+  const hs=INT.liveHist, n=180, off=n-hs.length;
+  for(let i=0;i<hs.length;i++){ c.fillStyle=SEC_COL[SECTIONS[hs[i][0]]]; c.fillRect((off+i)/n*w,0,w/n+.6,h); }
+  if(hs.length>1){ c.beginPath(); hs.forEach((p,i)=>{ const x=(off+i)/n*w, y=h-3-p[1]*(h-8); i?c.lineTo(x,y):c.moveTo(x,y); }); c.strokeStyle='rgba(255,255,255,.75)'; c.lineWidth=1.25; c.stroke(); }
+  info.innerHTML=(TRACK.err?esc(TRACK.err)+' ':'')+(AE.kind==='none'?'Structure appears here once audio plays.':'<b>'+SEC_LABEL[INT.section]+'</b> · live, last 90 s');
+}
+$('#tl').onclick=e=>{ if(AE.kind!=='file'||!TRACK.ready||!AE.el) return; const r=e.currentTarget.getBoundingClientRect(); AE.el.currentTime=Math.max(0,Math.min(TRACK.dur-.1,(e.clientX-r.left)/r.width*TRACK.dur)); TRACK.lastT=-1; };
 
 /* tabs; on phones and narrow windows "Scenes" is a tab of its own */
 const narrow=matchMedia('(max-width:900px), (pointer:coarse) and (max-width:1024px)');
@@ -4368,7 +5556,7 @@ function updateTitle(){
   const key=s.name+'|'+cat+'|'+palNow.name+'|'+!!sceneParams[s.name]+'|'+li;
   if(key===titleKey) return; titleKey=key;
   $('#phName').textContent=s.name;
-  $('#phSub').innerHTML=esc(cat)+' · '+esc(palNow.name)+(sceneParams[s.name]?' · <b>own settings</b>':'')+(li>=0?' · layer: '+esc(SCENES[li].name):'');
+  $('#phSub').innerHTML=esc(cat)+' · '+esc(s.cine?LOOK_NAMES[cfg('look')]:palNow.name)+(sceneParams[s.name]?' · <b>own settings</b>':'')+(li>=0?' · layer: '+esc(SCENES[li].name):'');
 }
 
 /* This scene / All scenes */
@@ -4735,7 +5923,7 @@ function onKey(e){
   if(e.key==='Shift'){ holding=true; $('#holdBtn').classList.add('on'); return; }
   if(k===' '||e.key==='ArrowRight'){ e.preventDefault(); next(); }
   else if(e.key==='ArrowLeft') previous();
-  else if(/^[0-9]$/.test(k)){ const i=visibleScenes()[(+k+9)%10]; if(i!==undefined) switchTo(i); }
+  else if(/^[0-9]$/.test(k)){ const i=displayOrder()[(+k+9)%10]; if(i!==undefined) switchTo(i); }
   else if(k==='g') generate();
   else if(k==='r' && !e.ctrlKey && !e.metaKey) randomizeFx();
   else if(k==='a'){ settings.auto=!settings.auto; save(); updAuto(); toast('Auto '+(settings.auto?'on':'off')); }
@@ -5080,7 +6268,8 @@ else if(midi.enabled) midiEnable(false);
 renderMidi();
 
 // precompile scenes in the background so the first switch to each is smooth
-let pc=0; (function precompile(){ if(pc<BUILTIN_COUNT){ sceneProg(pc++); setTimeout(precompile,30); } else if(!videoProg) videoProg=makeProgram(HEAD+VIDEO_SRC); })();
+cinePrecompile();
+let pc=0; (function precompile(){ if(pc<BUILTIN_COUNT){ if(!SCENES[pc].cine) sceneProg(pc); pc++; setTimeout(precompile,30); } else if(!videoProg) videoProg=makeProgram(HEAD+VIDEO_SRC); })();
 
 applyUI();
 buildSceneButtons();
@@ -5116,7 +6305,7 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches && !settings.strobe) $
   st.addEventListener('focusin',e=>{ if(e.target.matches(':focus-visible')) done(); });
   addEventListener('keydown',done,{once:true}); }
 requestAnimationFrame(frame);
-window.VJ={AE,SCENES,switchTo,next,settings,progCache,PV,cfg,media,clipRoles,copyQ,store,autoBars,get queued(){return queued;},get dropPick(){return dropPick;},get layerV(){return layerV;},get videoProg(){return videoProg;},get cur(){return cur;},get palNow(){return palNow;},get sceneParams(){return sceneParams;},visibleScenes,enabledScenes}; // handy for debugging in the console
+window.VJ={AE,SCENES,INT,FEAT,SECT,TRACK,CINE,CQ,OceanDir,drawCine,cineProg,SDEF,switchTo,next,settings,progCache,PV,cfg,media,clipRoles,copyQ,store,autoBars,get queued(){return queued;},get dropPick(){return dropPick;},get layerV(){return layerV;},get videoProg(){return videoProg;},get cur(){return cur;},get palNow(){return palNow;},get sceneParams(){return sceneParams;},visibleScenes,enabledScenes}; // handy for debugging in the console
 </script>
 </body>
 </html>
