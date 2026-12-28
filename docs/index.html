@@ -1070,7 +1070,7 @@
       <div class="cinebox" id="cineBox" hidden>
         <div class="grid2"><label for="look">Light</label><select id="look" title="The time of day and weather the scene starts from; the music moves it from there"><option value="golden">Golden hour</option><option value="blue">Blue hour</option><option value="storm">Storm</option><option value="moon">Moonlight</option></select></div>
         <div class="vstats cine-int" id="cineInt" aria-live="off"></div>
-        <p class="small hint">Follows the structure of the music: builds gather the storm and push the camera in, drops cut and hit, breakdowns calm the sea. Quality is in Setup.</p>
+        <p class="small hint" id="cineHint"></p>
         <h3 class="sub">Picture</h3>
       </div>
       <div class="prows" data-rows="scene"></div>
@@ -1200,6 +1200,8 @@
         <div class="cq"><select id="cineQ" title="Quality of the cinematic scenes: resolution, ray-marching, clouds, depth of field and bloom. Auto follows the frame rate"><option value="auto">Auto</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select><output id="fpsOut" class="small"></output></div>
         <label class="acc-ctl" id="accLbl">Accent</label>
         <div class="swatches acc-ctl" id="accent" role="radiogroup" aria-labelledby="accLbl"></div>
+        <label>Look</label>
+        <div><button id="classicBtn" title="Classic look: the graphic scenes as they were drawn before the film finish (no highlight roll-off, bloom, grain or supersampling). Cinematic scenes are not affected">Classic look</button></div>
         <label>Layout</label>
         <div><button id="perfBtn" aria-label="Performance bar" title="Collapse the panel into a slim bar with the live controls (P)">Performance bar <kbd>P</kbd></button></div>
       </div>
@@ -1270,7 +1272,7 @@
 const HEAD = `
 precision highp float;
 uniform vec2 R;
-uniform float T,TT,B,M,H,L,K,BC,BT,MI,BP,RA,ZM,PGM,PGN,TEN,IMP,CALM,MOT,BRI,SUS,SEC;
+uniform float T,TT,B,M,H,L,K,BC,BT,MI,BP,RA,ZM,PGM,PGN,TEN,IMP,CALM,MOT,BRI,SUS,SEC,FQ;
 uniform vec4 P;
 uniform vec3 PA,PB,PC,PD,PG0,PG1,PG2,PG3;
 uniform sampler2D S;
@@ -1300,6 +1302,25 @@ vec2 FC(){
  return c+.5*R;
 }
 #define UV ((FC()-.5*R)/R.y)
+// film look: FQ is the quality tier (0 Low .. 3 Ultra), or -1 for the Classic look, which runs each scene's
+// original code (mainC) untouched. AAW is the size of one pixel in UV units, for analytic anti-aliasing
+#define FILM (FQ>-.5)
+#define AAW (ZM/R.y)
+float aa(float e,float w,float x){return smoothstep(e-w,e+w,x);}
+float sq1(float x){return x*x;}
+float gn2(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.);
+ return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);}
+float fbmQ(vec2 p,int n){float v=0.,a=.5;for(int i=0;i<7;i++){if(i>=n)break;v+=a*gn2(p);p=mat2(1.6,1.2,-1.2,1.6)*p+vec2(1.7,9.2);a*=.5;}return v/(1.-pow(.5,float(n)));}
+// a glowing line: a hot core no thinner than a pixel and a soft halo, instead of a 1/d spike
+float glowL(float d,float w,float halo){float px=max(w,AAW*.75);return px/max(d,px)*exp(-d*d/(px*px*9.))*1.5+halo/(1.+d*d/(halo*halo+1e-6)*900.)*.05;}
+// studio reflections for glossy and metal surfaces: a soft key, a strip light and a dim floor bounce
+vec3 studio(vec3 r,vec3 tint){
+ vec3 c=mix(vec3(.004,.005,.008),vec3(.03,.035,.045),smoothstep(-.2,.8,r.y));
+ c+=vec3(1.)*smoothstep(.75,.98,dot(r,normalize(vec3(-.5,.7,.5))))*3.;
+ c+=tint*smoothstep(.06,.0,abs(r.x-.75))*smoothstep(-.1,.4,r.y)*1.6;
+ c+=tint*.15*smoothstep(0.,-.6,r.y);
+ return c;
+}
 `;
 
 
@@ -1364,6 +1385,7 @@ uniform vec2 R;
 uniform float T,TT,B,M,H,L,K,TEN,IMP,CALM,MOT,BRI,SUS,SEC,HDRT,FRAME;
 uniform vec3 CP,CX,CY,CZ;
 uniform float FL;
+uniform vec2 JIT;
 #define PI 3.14159265
 #define TAU 6.2831853
 float hsh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -1380,7 +1402,7 @@ float vn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);vec2 a=i
  return mix(x,y,f.z);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float hg(float mu,float g){float g2=g*g;return (1.-g2)/(4.*PI*pow(max(1.+g2-2.*g*mu,1e-4),1.5));}
-vec3 camRay(vec2 fc){vec2 p=(fc-.5*R)/(.5*R.y);return normalize(CX*p.x+CY*p.y+CZ*FL);}
+vec3 camRay(vec2 fc){vec2 p=(fc+JIT-.5*R)/(.5*R.y);return normalize(CX*p.x+CY*p.y+CZ*FL);}
 vec4 cineOut(vec3 c,float d){d*=.001;c=max(c,0.);return HDRT>.5?vec4(min(c,vec3(6e4)),d):vec4(c/(1.+c),d/(1.+d));}
 `;
 /* single-scattering atmosphere (Rayleigh, Mie and ozone) on a spherical Earth, written in heights and angles so it
@@ -1496,6 +1518,20 @@ void main(){ vec4 c0=texture2D(S,vUv); float d=decD(c0.a);
  vec3 acc=vec3(0.);
  for(int i=0;i<MBN;i++) acc+=dec(texture2D(S,vUv+vel*((float(i)+jit)/float(MBN)-.5)));
  gl_FragColor=enc(acc/float(MBN),c0.a); }`;
+const C_TAA = CPOST + `uniform sampler2D S,H; uniform vec2 RS; uniform vec3 CP,CX,CY,CZ,PP,PX,PY,PZ; uniform float FL,PFL,INIT,FB;
+vec3 tm(vec3 c){return c/(1.+dot(c,vec3(.2126,.7152,.0722)));}
+vec3 itm(vec3 c){return c/max(1.-dot(c,vec3(.2126,.7152,.0722)),1e-3);}
+void main(){ vec4 c0=texture2D(S,vUv); vec3 c=tm(dec(c0));
+ if(INIT>.5){ gl_FragColor=c0; return; }
+ vec3 mn=c, mx=c, m1=c, m2=c*c;
+ for(int i=0;i<9;i++){ if(i==4) continue; vec2 o=vec2(float(i-(i/3)*3)-1.,float(i/3)-1.)/RS; vec3 s=tm(dec(texture2D(S,vUv+o))); mn=min(mn,s); mx=max(mx,s); m1+=s; m2+=s*s; }
+ m1/=9.; vec3 sd=sqrt(max(m2/9.-m1*m1,0.)); mn=max(mn,m1-sd*1.25); mx=min(mx,m1+sd*1.25);
+ float d=decD(c0.a); vec2 asp=vec2(2.*RS.x/RS.y,2.), p=(vUv-.5)*asp;
+ vec3 w=CP+normalize(CX*p.x+CY*p.y+CZ*FL)*min(d,2e4), rel=w-PP; float z=dot(rel,PZ);
+ vec2 pv=z>.05?vec2(dot(rel,PX),dot(rel,PY))/z*PFL/asp+.5:vec2(-1.);
+ if(pv.x<0.||pv.y<0.||pv.x>1.||pv.y>1.){ gl_FragColor=c0; return; }
+ vec3 h=clamp(tm(dec(texture2D(H,pv))),mn,mx);
+ gl_FragColor=enc(itm(mix(c,h,FB)),c0.a); }`;
 // exposure, bloom, white balance, CDL grade, contrast, saturation, natural vignette, ACES filmic, sRGB, grain
 const C_FINAL = CPOST + `uniform sampler2D S,BL,AD; uniform vec2 R; uniform float KEY,EVC,LMIN,LMAX,BLI,GRAIN,VIG,CA,FRAME,SAT,CON;
 uniform vec3 WB,LIFT,GAMMA,GAIN;
@@ -1521,21 +1557,73 @@ void main(){ vec2 uv=vUv, c=uv-.5, ca=c*CA;
  col+=g*GRAIN*(.25+.75*(1.-col))+(hs(g0*1.37)-.5)/255.;
  gl_FragColor=vec4(col,1.); }`;
 
+/* ---- FILM LOOK for the graphic scenes. They render unclipped into a half-float target (supersampled on High and
+   Ultra), then a camera-like finish: bloom only from light brighter than the screen can show, a hue-preserving
+   highlight shoulder (colours below about 70 % are untouched, so palettes and the colour editor stay faithful),
+   very bright light burning towards white as on film, natural vignette, slight lens fringing and fine grain ---- */
+const C_FBR = CPOST + `uniform sampler2D S; uniform vec2 RS;
+void main(){ vec2 px=1./RS; vec3 c=vec3(0.);
+ for(int i=0;i<4;i++){ vec2 o=vec2(i==0||i==2?-.5:.5,i<2?-.5:.5)*px*2.; vec3 s=max(dec(texture2D(S,vUv+o)),0.); float m=max(s.r,max(s.g,s.b)); if(!(m<1e4)) s=vec3(0.); c+=s*smoothstep(.8,1.6,m); }
+ gl_FragColor=enc(min(c*.25,vec3(30.)),1.); }`;
+const C_FILM = CPOST + `uniform sampler2D S,BL; uniform vec2 R,RS; uniform float SS,BLI,GRAIN,VIG,CA,FRAME,EXPO,SATF;
+float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+vec3 tap0(vec2 uv){ vec3 c=dec(texture2D(S,uv)); return (c.r+c.g+c.b<3e4)?c:vec3(0.); }   // a stray NaN or Inf from a scene must not spread through the bloom
+vec3 tap(vec2 uv){ if(SS<1.01) return tap0(uv); vec2 o=.25/R;
+ return (tap0(uv+vec2(-o.x,-o.y))+tap0(uv+vec2(o.x,-o.y))+tap0(uv+vec2(-o.x,o.y))+tap0(uv+o))*.25; }
+void main(){ vec2 uv=vUv, c=uv-.5, ca=c*CA;
+ vec3 col=CA>0.?vec3(tap(uv-ca).r,tap(uv).g,tap(uv+ca).b):tap(uv);
+ col=max(col*EXPO,0.)+dec(texture2D(BL,uv))*BLI;
+ float y=dot(col,vec3(.2126,.7152,.0722)); col=max(mix(vec3(y),col,SATF),0.);
+ float m=max(col.r,max(col.g,col.b)), k=.7, mm=m<k?m:k+(1.-k)*(1.-exp(-(m-k)/(1.-k)));
+ vec3 r=col*(mm/max(m,1e-4));
+ // light far past white blends the hue-preserving result with a per-channel roll-off, as film does: hot cores
+ // go towards white but keep the colour they had, instead of greying out
+ vec3 pc=1.-exp(-col*1.2); r=mix(r,max(r,pc),smoothstep(1.,4.,m)*.8);
+ vec2 q=c*vec2(R.x/R.y,1.); float f=1./(1.+dot(q,q)*.6); r*=mix(1.,f*f,VIG);
+ vec2 g0=gl_FragCoord.xy+fract(FRAME*.6180339)*vec2(97.13,51.71);
+ float g=hs(g0)+hs(g0+vec2(17.3,-9.1))-1.;
+ r+=g*GRAIN*(.2+.8*(1.-r))+(hs(g0*1.37)-.5)/255.;
+ gl_FragColor=vec4(clamp(r,0.,1.),1.); }`;
 /* ---- OCEAN AT DUSK: a physically based sky, a deep ocean of swell and wind chop, volumetric clouds, distant headlands ----
    Positions are relative to the camera's own patch of sea: the travelled distance lives in the per-wave phases (PH),
    accumulated in double precision on the CPU, so the water stays crisp however far the camera has flown. */
-const OCEAN_SRC = `
+/* ---- shared cinematic library: physically based sky lookup, sun and moon discs, stars, cloud noise and phase,
+   height fog. Every cinematic scene starts with it, so they all share one sky, one sun and one way of lighting cloud ---- */
+const CLIB = `
 uniform sampler2D SKY;
 uniform vec3 SUN,SUNT,AMB;
-uniform float DISC,SWELL,CHOP,CHOPK,WA,SWA,CLOUD,CDENS,CBASE,CTOP,CIR,SUNBRK,CTIME,GLIT,FOAM,MIST,HAZE,STARS,MOON,MTN,MTNA;
-uniform float PH[40];
-uniform vec2 COFF,FOFF,GOFF;
-uniform vec4 FLASH;
+uniform float DISC,MOON,STARS,HAZE;
 vec3 skyL(vec3 d){
  float az=atan(d.x,d.z)/TAU+.5, v=sqrt(clamp(asin(clamp(d.y,0.,1.))/(.5*PI),0.,1.));
  vec4 c=texture2D(SKY,vec2(az,v*(63./64.)+.5/64.));
  return HDRT>.5?c.rgb:c.rgb/max(vec3(1.)-c.rgb,vec3(1e-3));
 }
+float fbmC(vec2 q){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*gn(q);q=mat2(1.6,1.2,-1.2,1.6)*q+vec2(1.7,9.2);a*=.5;}return v;}
+float phaseC(float mu){return mix(hg(mu,.72),hg(mu,-.2),.3)+.08;}
+// exponential height fog of density c0 at sea level and scale height H, integrated exactly along the ray
+vec3 hfog(vec3 col,vec3 ro,vec3 rd,float t,float c0,float H,float tmax,vec3 Lin){
+ float k=1./H, c=c0*exp(-ro.y*k), b=rd.y*k, tt=min(t,tmax);
+ float od=abs(b)>1e-5?c*(1.-exp(-b*tt))/b:c*tt, tr=exp(-od);
+ return col*tr+Lin*(1.-tr);
+}
+vec3 skyCol(vec3 rd){
+ vec3 c=skyL(rd);
+ float cs=dot(rd,SUN), x=length(cross(rd,SUN))/(MOON>.5?.0047:.00465);
+ if(cs>0.&&x<1.15){ float lb=1.-.6*(1.-sqrt(max(1.-x*x,0.)));
+  vec3 disc=SUNT*DISC*lb*smoothstep(1.,.9,x);
+  if(MOON>.5) disc*=.7+.45*vn(rd.xy*900.);
+  c+=disc; }
+ if(STARS>0.&&rd.y>0.){ vec2 s=vec2(atan(rd.x,rd.z),asin(rd.y))*380.; vec2 ci=floor(s); float h=hsh(ci);
+  float st=smoothstep(.9965,1.,h)*smoothstep(.5,.1,length(fract(s)-.5))*(.6+.4*sin(T*3.+h*80.));
+  c+=vec3(.85,.9,1.)*st*STARS*.06*smoothstep(0.,.12,rd.y); }
+ return c;
+}
+`;
+const OCEAN_SRC = CLIB + `
+uniform float SWELL,CHOP,CHOPK,WA,SWA,CLOUD,CDENS,CBASE,CTOP,CIR,SUNBRK,CTIME,GLIT,FOAM,MIST,MTN,MTNA;
+uniform float PH[40];
+uniform vec2 COFF,FOFF,GOFF;
+uniform vec4 FLASH;
 // long-period swell: four trochoid-like waves (sharp crests, broad troughs)
 float swell(vec2 p){
  float h=0.;
@@ -1584,7 +1672,6 @@ vec3 seaN(vec2 p,float t){
  return normalize(mix(n,vec3(0.,1.,0.),clamp(t/6000.,0.,.7)));
 }
 // ---- clouds ----
-float fbmC(vec2 q){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*gn(q);q=mat2(1.6,1.2,-1.2,1.6)*q+vec2(1.7,9.2);a*=.5;}return v;}
 float covAt(vec3 p){ return clamp(CLOUD-SUNBRK*.75*smoothstep(.8,.985,dot(normalize(p-CP),SUN)),0.,1.); }
 float cshape(vec3 p){ float thr=mix(.72,.27,covAt(p)); return clamp((fbmC(p.xz/3200.+COFF)-thr)/(1.-thr),0.,1.); }
 // cloud density: the 2D shape sets where clouds are and how tall they grow (flat bases, rounded tops);
@@ -1597,7 +1684,6 @@ float cden(vec3 p,bool det){
  if(det&&d>0.){ vec3 q=p+vec3(0.,0.,CTIME*3.); d-=((vn3(q/420.)*.65+vn3(q/140.)*.35)-.38)*.45*(1.15-d); }
  return max(d,0.)*CDENS*.026;
 }
-float phaseC(float mu){return mix(hg(mu,.72),hg(mu,-.2),.3)+.08;}
 // high cirrus at 7.5 km, streaked along the wind: the first cloud to catch the sunset
 vec4 cirrus(vec3 ro,vec3 rd){
  if(CIR<=0.||rd.y<.008) return vec4(0.,0.,0.,1.);
@@ -1658,18 +1744,6 @@ bool mountains(vec3 rd,vec3 skyH,out vec3 col,out float dist){
  col=mix(col,skyH,1.-exp(-dist*HAZE*1.1e-4));
  return true;
 }
-vec3 skyCol(vec3 rd){
- vec3 c=skyL(rd);
- float cs=dot(rd,SUN), x=length(cross(rd,SUN))/(MOON>.5?.0047:.00465);
- if(cs>0.&&x<1.15){ float lb=1.-.6*(1.-sqrt(max(1.-x*x,0.)));
-  vec3 disc=SUNT*DISC*lb*smoothstep(1.,.9,x);
-  if(MOON>.5) disc*=.7+.45*vn(rd.xy*900.);
-  c+=disc; }
- if(STARS>0.&&rd.y>0.){ vec2 s=vec2(atan(rd.x,rd.z),asin(rd.y))*380.; vec2 ci=floor(s); float h=hsh(ci);
-  float st=smoothstep(.9965,1.,h)*smoothstep(.5,.1,length(fract(s)-.5))*(.6+.4*sin(T*3.+h*80.));
-  c+=vec3(.85,.9,1.)*st*STARS*.06*smoothstep(0.,.12,rd.y); }
- return c;
-}
 vec3 shadeSea(vec3 ro,vec3 rd,float t,vec3 skyH,float hm){
  vec3 p=ro+rd*t, n=seaN(p.xz,t), v=-rd;
  float nv=max(dot(n,v),1e-3), fr=.02+.98*pow(1.-nv,5.);
@@ -1709,9 +1783,7 @@ vec3 shadeSea(vec3 ro,vec3 rd,float t,vec3 skyH,float hm){
 }
 vec3 mist(vec3 col,vec3 ro,vec3 rd,float t){
  if(MIST<=0.) return col;
- float k=1./14., c=MIST*exp(-ro.y*k), b=rd.y*k, tt=min(t,4000.);
- float od=abs(b)>1e-5?c*(1.-exp(-b*tt))/b:c*tt, tr=exp(-od);
- return col*tr+(SUNT*hg(dot(rd,SUN),.6)*.7+AMB*.9)*(1.-tr);
+ return hfog(col,ro,rd,t,MIST,14.,4000.,SUNT*hg(dot(rd,SUN),.6)*.7+AMB*.9);
 }
 void main(){
  vec2 fc=gl_FragCoord.xy;
@@ -1737,10 +1809,267 @@ void main(){
  gl_FragColor=cineOut(mist(col,ro,rd,dep),dep);
 }`;
 
+/* ---- STORM FRONT: a supercell's shelf cloud rolling over wet plains at the end of the day ----
+   The storm is one body in "storm space": along the front (a), height (y) and distance behind its leading edge (s).
+   A smooth analytic shape (shelf wedge, tower, anvil) lets the march stride through clear air; only its skin is
+   sampled with noise (striations rolling up the shelf face, scud under the base, mammatus under the anvil).
+   The low sun sits beyond the trailing edge: it lights the ground and the cloud base from below wherever its path
+   under the base is clear, which gives the backlit band at the horizon. Positions are camera-relative; the
+   distances travelled live in phases (TPH) and offsets (GOFF, AOFF) kept in double precision on the CPU. */
+const STORM_SRC = CLIB + `
+uniform vec2 SD,GOFF,GPH;
+uniform float FRONT,AOFF,YT,BASE,SHH,TOP,STRAIL,ANX,ANB,BOW,RPH,CTIME,DENS;
+uniform float RAIN,RAINL,RS0,RS1,SLANT,RFALL,WET,PUD,FOGD,FOGH,GUST,SPARK,TIDE;
+uniform float TPH[6];
+uniform vec4 FLASH; uniform float FLR;
+uniform vec4 BA[24],BB[24]; uniform float BOLT; uniform vec3 BGND;
+const vec3 FLC=vec3(.78,.84,1.);
+// ---- storm space and its smooth body ----
+vec3 sq(vec3 p){
+ float a=dot(p.xz,vec2(SD.y,-SD.x)), s=dot(p.xz,SD)-FRONT;
+ s+=a*a*BOW+(gn(vec2((a+AOFF)*1.2e-4,1.7))-.5)*2400.;
+ return vec3(a+AOFF,p.y,s);
+}
+float sdStorm(vec3 q){
+ float y=q.y, s=q.z, tr=s-STRAIL+(y-BASE)*.3;
+ // shelf: a wedge from the low leading edge, its smooth face rising back to SHH, its underside rising to the base
+ float shelf=max(max((y-YT-.42*s)*.922,min(YT+.07*s,BASE)-y),max(y-SHH,tr));
+ // the main tower behind it, and the anvil that spreads far ahead at altitude
+ float tower=max(max(5200.-s-(y-BASE)*.12,tr),max(BASE-y,y-TOP));
+ float anvil=max(max(ANB-y,y-TOP-300.),max(-s-ANX,tr));
+ return min(min(shelf,tower),anvil);
+}
+// skin detail in metres: positive grows cloud
+float dispStorm(vec3 q){
+ float y=q.y, s=q.z;
+ vec3 w=vec3(q.x,y,s+CTIME*7.);
+ float n=vn3(w/900.)*.55+vn3(w/300.+3.1)*.3;
+#if CLV
+ n+=vn3(w/95.+7.7)*.15;
+#else
+ n+=.075;
+#endif
+ float d=(n-.5)*560.*mix(1.,.35,smoothstep(ANB-1800.,ANB-200.,y));
+ // striations: terraces stacked up the shelf face, rolling up and back (RPH)
+ float u=(y-YT)/190.-s*.0011+RPH+.25*gn(vec2(q.x/2600.,1.3));
+ d+=(.25-abs(fract(u)-.5))*170.*smoothstep(SHH+600.,SHH-400.,y)*smoothstep(BASE-300.,BASE+300.,y+.42*max(s,0.));
+ // ragged scud hanging under the base, torn along by the outflow
+ d+=(vn3(vec3(q.x/220.,y/120.,(s+CTIME*28.)/220.))-.62)*300.*smoothstep(BASE+150.,BASE-250.,y)*smoothstep(-200.,1500.,s);
+ // mammatus: rounded pouches hanging under the anvil
+ vec2 c=vec2(q.x,s)/700.; vec2 f=fract(c+.5*vec2(hshP(floor(c.yx)),0.))-.5; float m=max(1.-dot(f,f)*4.2,0.);
+ d+=sqrt(m)*300.*smoothstep(ANB+700.,ANB+150.,y)*smoothstep(ANB-500.,ANB,y)*smoothstep(-ANX,-ANX+3000.,s)*smoothstep(2000.,-1000.,s);
+ return d;
+}
+float sunPath(vec3 q){   // rain the low sun has to cross on its way in under the base
+ float L=max(0.,RS1-max(q.z,RS0));
+ return exp(-RAIN*L*1.6e-4)*smoothstep(BASE+300.,BASE-100.,q.y);
+}
+vec3 flashL(vec3 p){ return FLC*FLASH.w*exp(-length(p-FLASH.xyz)/FLR); }
+// ---- clouds: stride through clear air on the smooth body, sample the skin ----
+#if CLV
+#define CSN (CLN+30)
+#define SKIN 520.
+#else
+#define CSN 26
+#define SKIN 300.
+#endif
+vec4 storm(vec3 ro,vec3 rd,float tmax,float jit,out float dc){
+ float t=0., Tr=1., mu=dot(rd,SUN), phs=phaseC(mu), hgl=.35+hg(mu,.6);
+ vec3 S=vec3(0.); dc=1e5;
+ if(rd.y>0. && ro.y<YT-700.) t=(YT-700.-ro.y)/rd.y;
+ for(int i=0;i<CSN;i++){
+  if(t>tmax||Tr<.02) break;
+  vec3 p=ro+rd*t; p.y+=t*t*7.85e-8;
+  if(p.y>TOP+700.||t>9e4) break;
+  vec3 q=sq(p); float d0=sdStorm(q);
+  if(d0>SKIN){ t+=max(d0-SKIN*.8,40.+t*.03); continue; }
+  float dt=(45.+t*.008)*(.75+.5*jit);
+  float den=clamp((dispStorm(q)-d0)/150.,0.,1.)*DENS*.02;
+  if(den>0.){
+   float ins=max(-d0,0.), hn=smoothstep(BASE-250.,BASE+2600.,q.y);
+   // sky light: strongest on the shelf's face (it looks out over the clear air) and on the tops
+   float face=smoothstep(-350.,0.,(q.y-YT-.42*q.z)*.922)*smoothstep(SHH+500.,SHH-300.,q.y);
+   vec3 Ls=AMB*(.12+.45*hn+.6*face)*exp(-ins/420.);
+   // sunlight: optical depth through the smooth body towards the sun, then the rain under the base
+   float o=0.;
+   for(int j=0;j<4;j++){ float L=j==0?250.:j==1?1200.:j==2?4500.:13000.; o+=max(-sdStorm(sq(p+SUN*L)),0.)*(j==0?3.:1.); }
+   Ls+=SUNT*exp(-o*.02)*phs*(.35+.65*sunPath(q))*1.6;
+   // the low sun under the base: the underside glows towards the trailing edge (the backlit edge)
+   Ls+=SUNT*exp(-max(STRAIL-q.z,0.)/3800.)*(1.-hn)*hgl*.5*sunPath(q);
+   Ls+=flashL(p)*(.6+.4*exp(-ins/250.));
+   float a=exp(-den*dt); S+=Tr*Ls*(1.-a); Tr*=a;
+   if(Tr<.45&&dc>9e4) dc=t;
+  }
+  t+=dt;
+ }
+ return vec4(S,Tr);
+}
+// coarse storm for reflections: the smooth body only, shaded flat
+vec3 stormRefl(vec3 ro,vec3 rd){
+ vec3 c=skyCol(rd);
+#if CLR
+ float t=rd.y>0.&&ro.y<YT-700.?(YT-700.-ro.y)/rd.y:0.;
+ for(int i=0;i<16;i++){
+  vec3 p=ro+rd*t; p.y+=t*t*7.85e-8; vec3 q=sq(p); float d=sdStorm(q)-120.;
+  if(d<0.){ float hn=smoothstep(BASE-250.,BASE+2600.,q.y);
+   return AMB*(.14+.6*hn)+SUNT*exp(-max(STRAIL-q.z,0.)/3800.)*(1.-hn)*.3*sunPath(q)+flashL(p)*.8; }
+  t+=max(d,60.+t*.05); if(t>9e4||p.y>TOP) break;
+ }
+#endif
+ return c;
+}
+// ---- rain shafts: curtains under the base, slanted by the wind ----
+float shaft(vec3 q){
+ float a=q.x+(BASE-q.y)*SLANT;
+ float c=gn(vec2(a/1500.,q.z/3200.+3.))*.65+gn(vec2(a/430.,q.z/1100.+9.))*.35;
+ return smoothstep(.42,.72,c)*smoothstep(RS0,RS0+1800.,q.z)*smoothstep(RS1,RS1-3500.,q.z)*smoothstep(BASE+100.,BASE-400.,q.y);
+}
+vec4 rainVol(vec3 ro,vec3 rd,float tmax,float jit){
+ if(RAIN<=.01) return vec4(0.,0.,0.,1.);
+ // where the ray is between the shaft region's planes (straight-front approximation), and under the base
+ float ds=dot(rd.xz,SD), s0=-FRONT-1500., t0=0., t1=min(tmax,45000.);
+ if(abs(ds)>1e-4){ float ta=(RS0-2600.-s0)/ds, tb=(RS1+2600.-s0)/ds; t0=max(t0,min(ta,tb)); t1=min(t1,max(ta,tb)); }
+ if(rd.y>1e-4) t1=min(t1,(BASE+150.-ro.y)/rd.y);
+ if(t1<=t0) return vec4(0.,0.,0.,1.);
+ float mu=dot(rd,SUN), dt=(t1-t0)/8., Tr=1.; vec3 S=vec3(0.);
+ vec3 Lb=AMB*.55;
+ for(int i=0;i<8;i++){
+  float t=t0+dt*(float(i)+jit); vec3 p=ro+rd*t; p.y+=t*t*7.85e-8; vec3 q=sq(p);
+  float sg=RAIN*shaft(q)*2.6e-4;
+  if(sg>0.){
+   vec3 L=Lb+SUNT*hg(mu,.72)*.6*sunPath(q)*exp(-max(STRAIL-q.z,0.)/7000.)+flashL(p)*.5;
+   float a=exp(-sg*dt); S+=Tr*L*(1.-a); Tr*=a;
+  }
+ }
+ return vec4(S,Tr);
+}
+// ---- the plains: long rolling swells of land (sines, reproduced on the CPU for the camera) plus small detail ----
+float terH(vec2 p){
+ float h=0.;
+ for(int i=0;i<6;i++){
+  float an=i==0?.3:i==1?1.9:i==2?4.1:i==3?2.7:i==4?5.3:.9, lw=i==0?1400.:i==1?760.:i==2?420.:i==3?230.:i==4?120.:61.;
+  float am=i==0?3.2:i==1?1.8:i==2?1.:i==3?.55:i==4?.25:.1;
+  h+=am*sin(dot(vec2(sin(an),cos(an)),p)*TAU/lw+TPH[i]);
+ }
+ return h+(gn((p+GOFF)/48.)-.5)*.6;
+}
+float terF(vec3 ro,vec3 rd,float t){vec3 p=ro+rd*t;return p.y+t*t*7.85e-8-terH(p.xz);}
+float traceG(vec3 ro,vec3 rd){
+ float hm=7.;
+ if(rd.y>=0. && ro.y>hm) return -1.;
+ float t1=rd.y<0.?min((ro.y+hm)/-rd.y,4e4):min(4e4,(hm-ro.y)/max(rd.y,1e-4)+2e4);
+ float t=0.,tp=0.,fp=terF(ro,rd,0.);
+ for(int i=0;i<STEPS;i++){
+  tp=t; t=min(t+max(fp/(abs(rd.y)+.25)*.7,.05+t*.004),t1);
+  float f=terF(ro,rd,t);
+  if(f<0.){ for(int j=0;j<5;j++){ float tm=mix(tp,t,fp/(fp-f)), fm=terF(ro,rd,tm); if(fm<0.){t=tm;f=fm;}else{tp=tm;fp=fm;} } return mix(tp,t,fp/(fp-f)); }
+  fp=f; if(t>=t1) break;
+ }
+ return rd.y<0.?t:-1.;
+}
+// how much of the low sun reaches a point under the storm: the smooth body along the sun's path, then the rain
+float sunVis(vec3 p){
+ float o=0.;
+ for(int i=0;i<4;i++){ float L=i==0?1500.:i==1?5000.:i==2?12000.:26000.; o+=max(-sdStorm(sq(p+SUN*L)),0.)*(i==3?2.:1.); }
+ return exp(-o*.004)*sunPath(sq(p));
+}
+vec3 shadeGround(vec3 ro,vec3 rd,float t){
+ vec3 p=ro+rd*t, v=-rd; vec2 g=p.xz+GOFF;
+ float e=max(.03,t*.0012), h=terH(p.xz);
+ float hd=(vn(g*1.7)-.5)*.05*smoothstep(80.,5.,t);
+ vec3 n=normalize(vec3(h-terH(p.xz+vec2(e,0.)),e,h-terH(p.xz+vec2(0.,e))));
+ n=normalize(n+vec3(vn(g*2.3+5.)-.5,0.,vn(g*2.3+9.)-.5)*.35*smoothstep(60.,4.,t)+hd);
+ // grass: patches of green and straw, gusts running across it with the wind
+ float pt=gn(g/24.)*.6+gn(g/6.+3.)*.4, gu=gn((g+GPH)/30.);
+ vec3 alb=mix(vec3(.05,.065,.028),vec3(.11,.095,.05),smoothstep(.35,.7,pt));
+ alb*=1.+GUST*(gu-.5)*.9;
+ // standing water in the low furrows, rain rings on it
+ vec2 gf=mat2(.8,.6,-.6,.8)*g;   // furrows: puddles stretched along the field's rows
+ float pm=gn(gf/vec2(48.,12.)+11.)*.65+gn(g/6.)*.35+PUD*.06;
+ float fw=clamp(t*.003,0.,1.), pud=mix(smoothstep(.68,.71,pm),.05*PUD,fw)*step(.01,PUD);
+ vec3 wn=vec3(0.,1.,0.);
+ if(pud>0.&&t<45.&&RAINL>.02){
+  vec2 c=g*2., ci=floor(c), f=fract(c)-.5; float hh=hshP(ci), ph=fract(TIDE*1.6+hh), r=length(f-vec2(hshP(ci+3.)-.5,hshP(ci+7.)-.5)*.4);
+  float ring=sin((r-ph*.45)*55.)*exp(-pow((r-ph*.45)*12.,2.))*(1.-ph)*step(hh,RAINL);
+  wn=normalize(vec3((f*ring)*.8,1.).xzy);
+ }
+ float wet=max(WET,pud), rough=mix(mix(.6,.22,WET),.03,pud);
+ vec3 nn=normalize(mix(n,wn,pud));
+ alb*=mix(1.,.45,WET*(1.-pud))*(1.-pud*.85);
+ float sv=sunVis(p+vec3(0.,1.,0.));
+ vec3 sunL=SUNT*sv;
+ vec3 col=alb*(sunL*max(dot(n,SUN),0.)*1.2+AMB*(.55+.45*n.y));
+ // lightning: the strike lights the land around it, the flash lights the whole sky
+ col+=alb*(flashL(p)*.35+FLC*BOLT*90./(1.+dot(p-BGND,p-BGND)/(500.*500.)));
+ // wet sheen and puddles: GGX sun glint plus the storm reflected
+ float nv=max(dot(nn,v),1e-3), fr=.02+.98*pow(1.-nv,5.);
+ vec3 r=reflect(rd,nn); r.y=abs(r.y)+.002;
+ // rough wet grass sees a blurred sky (the sky light and the glow towards the sun); puddles see a mirror
+ vec3 env=pud>.01?stormRefl(p,normalize(r)):vec3(0.);
+ env=mix(AMB*1.3+SUNT*hg(dot(normalize(r),SUN),.5)*.25*sunVis(p+vec3(0.,2.,0.)),env,pud);
+ vec3 hv=normalize(SUN+v); float nh=max(dot(nn,hv),0.), a2=pow(rough,4.);
+ float D=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.));
+ col+=(env*fr*mix(.25,1.,pud)+sunL*min(D*fr/(4.*nv),800.))*wet;
+ // aerial perspective: storm-darkened air, lit towards the sun where it gets under the base
+ vec3 haze=AMB*.7+SUNT*hg(dot(rd,SUN),.7)*.5*sunVis(ro+vec3(rd.x,0.,rd.z)*min(t,8000.)+vec3(0.,40.,0.));
+ return mix(col,haze,1.-exp(-t*HAZE*6e-5));
+}
+// ---- lightning channel: segments uploaded from the CPU, each a thin hot core with a soft glow ----
+vec3 bolt(vec3 ro,vec3 rd,float dep){
+ float pxa=2./(R.y*FL), acc=0.;
+ for(int i=0;i<24;i++){
+  float I=BA[i].w; if(I<=0.) continue;
+  vec3 a=BA[i].xyz, ab=BB[i].xyz-a, w0=ro-a;
+  float b=dot(rd,ab), c=dot(ab,ab), d=dot(rd,w0), e=dot(ab,w0), den=max(c-b*b,1e-3);
+  float u=clamp((e-b*d)/den,0.,1.), t=max(b*u-d,0.);
+  if(t>dep) continue;
+  float dist=length(ro+rd*t-a-ab*u), wpx=max(2.5,t*pxa*.8);
+  acc+=I*(exp(-dist*dist/(wpx*wpx))*2.5/wpx+exp(-dist/(30.+t*.01))*.004);
+ }
+ return FLC*acc*BOLT*1800.;
+}
+// ---- rain near the camera: drops on cylinders around the lens, streaked by the shutter, depth-aware ----
+vec3 streaks(vec3 ro,vec3 rd,float dep){
+ if(RAINL<=.01) return vec3(0.);
+ float hl=length(rd.xz); if(hl<.05) return vec3(0.);
+ float az=atan(rd.x,rd.z), mu=dot(rd,SUN); vec3 acc=vec3(0.);
+ vec3 Lr=AMB*.5+SUNT*hg(mu,.8)*.6*sunVis(ro)+FLC*(FLASH.w*.04+BOLT*3.);
+ for(int k=0;k<4;k++){
+  float r=k==0?2.2:k==1?4.5:k==2?9.:18., t=r/hl;
+  if(t>dep) break;
+  float y=ro.y+rd.y*t, u=az*r+(y-ro.y)*SLANT*.6, cw=.07*r/2.2;
+  vec2 c=vec2(u/cw,(y+RFALL*(1.+.15*float(k)))/(cw*9.)); vec2 ci=floor(c), f=fract(c);
+  float hh=hshP(ci+float(k)*31.);
+  if(hh>RAINL*.85) continue;
+  float x=abs(f.x-.2-.6*hshP(ci+7.)), yy=f.y-.5*hshP(ci+3.);
+  float wpx=max(.004*r/2.2,t*2./(R.y*FL)*.7)/cw;
+  float s=exp(-x*x/(wpx*wpx))*smoothstep(0.,.08,yy)*smoothstep(.45,.25,yy)*min(1.,.03/wpx);
+  acc+=Lr*s*(.35+SPARK*hshP(ci+13.)*1.5)/(1.+float(k)*.6);
+ }
+ return acc*RAINL;
+}
+void main(){
+ vec2 fc=gl_FragCoord.xy;
+ float jit=ign(fc+mod(FRAME,64.)*vec2(5.588,3.31));
+ vec3 ro=CP, rd=camRay(fc);
+ float tg=traceG(ro,rd), tmax=tg>0.?tg:9e4;
+ vec3 col; float dep;
+ if(tg>0.){ col=shadeGround(ro,rd,tg); dep=tg; } else { col=skyCol(rd); dep=1e5; }
+ float dc; vec4 cl=storm(ro,rd,tmax,jit,dc); col=col*cl.a+cl.rgb; dep=min(dep,dc);
+ if(BOLT>0.) col+=bolt(ro,rd,dep);
+ vec4 rv=rainVol(ro,rd,min(tmax,dc),jit); col=col*rv.a+rv.rgb;
+ // ground fog and the rain veil around the camera; golden where the sun gets in under the base
+ float sv0=sunVis(ro+vec3(0.,2.,0.));
+ col=hfog(col,ro,rd,dep,FOGD,FOGH,3000.,AMB*.8+SUNT*hg(dot(rd,SUN),.65)*.4*sv0+flashL(ro)*.3);
+ col=hfog(col,ro,rd,dep,RAINL*2.5e-4,900.,6000.,AMB*.8+SUNT*hg(dot(rd,SUN),.7)*.06*sv0+flashL(ro)*.3);
+ col+=streaks(ro,rd,dep);
+ gl_FragColor=cineOut(col,dep);
+}`;
+
 // energy: 0 calm, 1 medium, 2 intense
 const SCENES = [
 {name:'Warp Tunnel', energy:2, src:`
-void main(){
+void mainC(){
  vec2 uv=UV; uv*=rot(TT*.15*(P.x-.5));
  float r=length(uv)+1e-3, a=atan(uv.y,uv.x);
  float z=.35/r+TT*1.2;
@@ -1754,7 +2083,34 @@ void main(){
  col+=pal(T*.1)*K*.6*(1.-smoothstep(0.,.35,r));
  col*=smoothstep(0.,.25,r);
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; uv*=rot(TT*.15*(P.x-.5));
+ float r=length(uv)+1e-3, a=atan(uv.y,uv.x);
+ float z=.35/r+TT*1.2, ang=a/TAU+.5, seg=floor(4.+P.y*8.);
+ float s=spec(abs(fract(ang*2.)-.5)*1.6);
+ // pixel footprint along the walls, for anti-aliased edges that stay crisp deep into the tunnel
+ float wa=seg*AAW/(TAU*r), wz=.35*AAW/(r*r);
+ float rings=pow(.5+.5*sin(z*TAU),6.)*(.4+B*2.);
+ rings*=mix(1.,.5,smoothstep(.15,.5,wz));
+ float tv=abs(fract(ang*seg+floor(z)*.5*P.z)-.5);
+ float tiles=aa(.46,.04+wa,tv);
+ // brushed metal panels between the light strips, lit by the rings
+ float pan=gn2(vec2(ang*seg*6.,z*1.5))*.6+gn2(vec2(ang*seg*24.,z*6.))*.4;
+ float seam=1.-aa(.03,.01+wz,abs(fract(z)-.5)*2.);
+ vec3 wall=pal(z*.05+.3)*(.02+.05*pan)*(1.-.6*seam)*(.4+rings);
+ vec3 col=wall+pal(z*.08+ang*.5)*rings*1.4;
+ col+=pal(z*.05+.5)*tiles*s*1.8*(1.-rings*.4);
+ // light at the end of the tunnel and haze that hides the aliasing far down
+ float core=1.-smoothstep(0.,.35,r);
+ col+=pal(T*.1)*K*.8*core+pal(T*.1+.2)*.04*core*(1.+L);
+ col=mix(col,pal(T*.05+.2)*.05*(.5+L),smoothstep(.12,.02,r));
+ col*=smoothstep(0.,.25,r);
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Kaleidoscope', energy:1, src:`
 void main(){
  vec2 uv=UV*(1.1-.25*K);
@@ -1776,7 +2132,7 @@ void main(){
  gl_FragColor=vec4(col,1.);
 }`},
 {name:'Spectral Halo', energy:1, src:`
-void main(){
+void mainC(){
  vec2 uv=UV*(1.-.08*K); uv*=rot(TT*.05);
  float r=length(uv), a=atan(uv.y,uv.x);
  float ang=abs(a)/PI;
@@ -1795,9 +2151,32 @@ void main(){
  col+=pal(.6+T*.05)*.003/(abs(r-(.12+w*.06*(.5+L)))+.002);
  col+=pal(.2)*K*.15*exp(-r*4.);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Plasma Flow', energy:0, src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV*(1.-.08*K); uv*=rot(TT*.05);
+ float r=length(uv), a=atan(uv.y,uv.x), ang=abs(a)/PI;
+ float bars=floor(48.+P.x*48.), id=floor(ang*bars)/bars, s=spec(id*.9);
+ float inner=.22+.04*B, h=inner+.02+s*.32, fb=fract(ang*bars);
+ float wf=AAW*bars/(PI*max(r,.05)), w=AAW;
+ float gap=aa(.2,wf,fb)*(1.-aa(.85,wf,fb));
+ // each bar is a lit glass slat: brighter at its tip, a thin hot edge, a soft reflection inside the ring
+ float bar=aa(inner,w,r)*(1.-aa(h,w,r))*gap;
+ float tip=exp(-(h-r)*40.)*bar;
+ vec3 pc=pal(id*.6+T*.04);
+ vec3 col=pc*bar*(.35+s*.8)+pc*tip*(1.+s*2.);
+ col+=pc*.3*(1.-aa(inner,w,r))*aa(inner-(h-inner)*.4,w,r)*gap*s*exp(-(inner-r)*12.);
+ col+=pal(T*.1+.3)*glowL(abs(r-inner),.002,.02)*(.5+B)*1.4;
+ float wv=wave(fract(a/TAU+.5));
+ col+=pal(.6+T*.05)*glowL(abs(r-(.12+wv*.06*(.5+L))),.0015,.015)*1.2;
+ col+=pal(.2)*K*.2*exp(-r*4.);
+ col+=pc*.012*exp(-abs(r-inner-.1)*6.)*(.4+L);   // haze around the ring
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Plasma Flow', energy:0, src:`
+void mainC(){
  vec2 uv=UV*(2.+P.x*2.);
  float t=TT*.6;
  float v=sin(uv.x*3.+t)+sin(uv.y*3.7-t*1.3)+sin((uv.x+uv.y)*2.+t*.7)+sin(length(uv*4.+vec2(sin(t),cos(t)))*3.-t*2.);
@@ -1805,9 +2184,25 @@ void main(){
  vec3 col=pal(v*.15+T*.03+H*.2+P.y)*(.45+.7*L);
  col*=.75+.25*sin(v*3.);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Hyperdrive', energy:2, src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV*(2.+P.x*2.); float t=TT*.6;
+ float v=sin(uv.x*3.+t)+sin(uv.y*3.7-t*1.3)+sin((uv.x+uv.y)*2.+t*.7)+sin(length(uv*4.+vec2(sin(t),cos(t)))*3.-t*2.);
+ v+=B*1.5*sin(length(uv)*6.-T*4.);
+ // lit as a glossy liquid surface: the field is a height, its slope catches a soft highlight
+ vec2 g=vec2(3.*cos(uv.x*3.+t)+2.*cos((uv.x+uv.y)*2.+t*.7),-3.7*cos(uv.y*3.7-t*1.3)*-1.+2.*cos((uv.x+uv.y)*2.+t*.7));
+ vec3 n=normalize(vec3(-g*.08,1.));
+ float sh=pow(max(dot(n,normalize(vec3(-.3,.4,1.))),0.),40.);
+ vec3 col=pal(v*.15+T*.03+H*.2+P.y)*(.45+.7*L);
+ col*=.75+.25*sin(v*3.);
+ col+=col*sh*1.2+vec3(.04)*sh;
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Hyperdrive', energy:2, src:`
+void mainC(){
  vec2 uv=UV; float r=length(uv), a=atan(uv.y,uv.x)/TAU+.5;
  vec3 col=vec3(0.);
  for(int i=0;i<4;i++){
@@ -1825,14 +2220,33 @@ void main(){
  col+=pal(T*.05)*.03/(r+.05)*(.3+B);
  col+=vec3(1.)*K*.2*exp(-r*3.);
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; float r=length(uv), a=atan(uv.y,uv.x)/TAU+.5;
+ vec3 col=vec3(0.);
+ for(int i=0;i<6;i++){
+  float fi=float(i); if(fi>3.+FQ) break;
+  float n=50.+fi*37., id=floor(a*n), h=hash(vec2(id,fi));
+  float z=fract(h*13.+TT*(.25+h*.25)), sr=z*z*1.4, len=.01+(.05+.35*B)*z*z;
+  float d=abs(fract(a*n)-.5)*2., wd=n*AAW/(TAU*max(r,.02))*2.;
+  float across=exp(-d*d/(.02+wd*wd+.01*z));
+  float along=smoothstep(len,0.,abs(r-sr+len*.5))*smoothstep(0.,.3,sr);
+  col+=pal(h*.3+fi*.1+T*.03)*across*along*(.4+z*1.6)*(.6+spec(h))*(1.-fi*.12);
+ }
+ col+=pal(T*.05)*.035/(r+.05)*(.3+B)+vec3(1.)*K*.3*exp(-r*3.);
+ col+=pal(T*.05+.5)*.01*fbmQ(uv*3.+TT*.1,3)*(.5+L);   // nebula behind the streaks
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Laser Show', energy:2, src:`
 float beam(vec2 p,vec2 o,float ang,float haze){
  vec2 dir=vec2(cos(ang),sin(ang)); vec2 d=p-o;
  float al=dot(d,dir); float pe=abs(d.x*dir.y-d.y*dir.x);
  return (.0015/(pe+.0015)+.02*exp(-pe*40.)*haze)*step(0.,al);
 }
-void main(){
+void mainC(){
  vec2 f=FC(); vec2 p=f/R.y; float w=R.x/R.y;
  vec3 col=vec3(0.);
  float haze=fbm(p*3.+vec2(TT*.1,0.))*.6+.4;
@@ -1849,9 +2263,36 @@ void main(){
  col+=pal(.3)*haze*.05*L;
  col=1.-exp(-col*1.2);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Light Matrix', energy:2, src:`
+}
+// film look
+float beamF(vec2 p,vec2 o,float ang,float haze){
+ vec2 dir=vec2(cos(ang),sin(ang)), d=p-o;
+ float al=dot(d,dir), pe=abs(d.x*dir.y-d.y*dir.x), px=AAW*.8;
+ // a thin hot core no finer than a pixel, light scattered by the haze around it, fading along the throw
+ float core=px/max(pe,px)*exp(-pe*pe/(px*px*6.))*1.6;
+ return (core+.04*exp(-pe*30.)*haze+.012*exp(-pe*6.)*haze)*smoothstep(0.,.02,al)*exp(-al*.25);
+}
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 f=FC(); vec2 p=f/R.y; float w=R.x/R.y;
+ vec3 col=vec3(0.);
+ float haze=fbmQ(p*vec2(2.,3.)+vec2(TT*.1,TT*.03),4)*.75+.25;
+ for(int i=0;i<7;i++){
+  float fi=float(i), sp=spec(fi/7.*.8+.05), on=smoothstep(.08,.16,sp)*(.3+sp*1.6);
+  float ang=1.5708+sin(TT*(.4+P.x*.6)+fi*1.1+P.y*6.)*.8*(.4+M);
+  vec2 o=vec2((fi+.5)/7.*w,-.02);
+  float b=beamF(p,o,ang,haze);
+  if(P.z>.5) b+=beamF(p,vec2(o.x,1.02),-ang,haze);
+  vec3 pc=pal(fi/7.+T*.03);
+  col+=pc*b*on;
+  col+=pc*on*.5*exp(-length((p-o)*vec2(1.,2.))*30.);       // the emitter flare on the floor
+ }
+ col+=pal(.5+T*.05)*K*.25*exp(-p.y*4.)+pal(.3)*haze*.04*L;
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Light Matrix', energy:2, src:`
+void mainC(){
  vec2 uv=UV;
  float n=5.+floor(P.x*6.);
  vec2 g=uv*n; vec2 id=floor(g); vec2 c=fract(g)-.5;
@@ -1868,9 +2309,32 @@ void main(){
  vec3 col=pal(h*.5+floor(BC/8.)*.21+T*.02)*(blob*on*1.6+glow*on*.25);
  col+=vec3(.025,.025,.035)*(1.-smoothstep(.3,.45,l));
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Oscilloscope', energy:1, maxMirror:2, src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; float n=5.+floor(P.x*6.);
+ vec2 g=uv*n, id=floor(g), c=fract(g)-.5;
+ float h=hash(id+floor(P.y*10.)), mode=floor(P.z*3.), on;
+ float cx=clamp(abs(id.x+.5)/(n*.9),0.,1.);
+ if(mode<.5) on=pow(spec(h*.85),1.5)*1.3;
+ else if(mode<1.5) on=spec(cx)*step(abs(id.y+.5),spec(cx)*n*.5+.5);
+ else on=step(.5,fract((id.x+id.y)*.125-BC*.25))*(.4+B)+spec(h)*.25;
+ // an LED behind a frosted lens in a black bezel: a hot emitter, a lit dome, a specular glint
+ float l=length(c), w=AAW*n;
+ float lens=1.-aa(.4,w,l), emit=exp(-l*l*30.);
+ vec3 pc=pal(h*.5+floor(BC/8.)*.21+T*.02);
+ vec3 col=pc*on*(lens*(.45+1.8*smoothstep(.42,.0,l))+emit*2.);
+ col+=pc*on*.05/(l+.15);
+ col+=vec3(.018,.018,.022)*lens*(1.-on*.5)*(.6+.4*smoothstep(.4,.0,l));   // unlit LEDs still read as frosted lenses
+ vec3 nrm=normalize(vec3(c,.45));
+ col+=vec3(.06,.065,.08)*lens*pow(max(dot(nrm,normalize(vec3(-.4,.5,.7))),0.),24.);
+ col+=vec3(.012,.012,.016)*(1.-aa(.47,w,max(abs(c.x),abs(c.y))))*(1.-lens);
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Oscilloscope', energy:1, maxMirror:2, src:`
+void mainC(){
  vec2 f=FC(); vec2 uv=(f-.5*R)/R.y; float x=f.x/R.x;
  vec3 col=vec3(0.);
  for(int i=0;i<5;i++){
@@ -1886,7 +2350,28 @@ void main(){
  col*=.7+.6*K;
  col=1.-exp(-col);
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 f=FC(); vec2 uv=(f-.5*R)/R.y; float x=f.x/R.x;
+ vec3 col=vec3(0.);
+ for(int i=0;i<5;i++){
+  float fi=float(i), off=(fi-2.)*(.12+.1*P.x), amp=(.12+.4*L)*(1.-abs(fi-2.)*.22);
+  float w=wave(fract(x*(1.+P.y*.5)+fi*.03));
+  // distance to the trace corrected for its slope, so steep parts stay as thick as flat ones
+  float w2=wave(fract((x+1./R.x)*(1.+P.y*.5)+fi*.03)), sl=(w2-w)*amp*R.y;
+  float d=abs(uv.y-off-w*amp)/sqrt(1.+sl*sl);
+  col+=pal(fi*.12+T*.04+x*.2)*glowL(d,.0012,.012)*(1.-abs(fi-2.)*.25)*.9;
+ }
+ // the graticule etched in the glass, and the faint phosphor glow of the tube
+ vec2 gp=abs(fract(uv*6.)-.5);
+ col+=vec3(.03,.05,.07)*(1.-aa(.0,AAW*6.,.5-max(gp.x,gp.y)))*.8;
+ vec2 q=uv*vec2(.9,1.2); col+=vec3(.004,.012,.01)*(1.-dot(q,q));
+ col*=.7+.6*K;
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Liquid Orb', energy:1, src:`
 float mapB(vec3 p){
  float s=spec(fract(atan(p.z,p.x)/TAU+.5)*.6);
@@ -1894,7 +2379,7 @@ float mapB(vec3 p){
  d+=.18*(.3+B+s*.6)*sin(p.x*3.+TT*1.5)*sin(p.y*3.3+TT*1.2)*sin(p.z*2.9-TT);
  return d*.6;
 }
-void main(){
+void mainC(){
  vec2 uv=UV;
  vec3 ro=vec3(0.,0.,3.), rd=normalize(vec3(uv,-1.6));
  mat2 rr=rot(TT*.2); ro.xz*=rr; rd.xz*=rr;
@@ -1912,9 +2397,45 @@ void main(){
   col=pal(dot(n,vec3(.3,.5,.2))+T*.05+P.x)*(.15+dif*.6)+pal(.6+P.y)*fr*(.8+B)+spc;
  }
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Fractal Bloom', energy:0, src:`
+}
+// film look
+float mapB2(vec3 p){
+ float s=spec(fract(atan(p.z,p.x)/TAU+.5)*.6);
+ float d=length(p)-.9-.12*B;
+ d+=.18*(.3+B+s*.6)*sin(p.x*3.+TT*1.5)*sin(p.y*3.3+TT*1.2)*sin(p.z*2.9-TT);
+ return d*.6;
+}
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ vec3 ro=vec3(0.,0.,3.), rd=normalize(vec3(uv,-1.6));
+ mat2 rr=rot(TT*.2); ro.xz*=rr; rd.xz*=rr;
+ float t=0.,d=1.; bool hit=false;
+ for(int i=0;i<90;i++){ d=mapB2(ro+rd*t); if(d<.0005*t){hit=true;break;} t+=d; if(t>8.)break; }
+ vec3 bg=pal(uv.y*.3+T*.03)*.05*(1.+L)*(1.-.5*length(uv));
+ bg+=pal(.5+T*.05)*.05/(length(uv)+.1)*(.3+B);
+ vec3 col=bg;
+ if(hit){
+  vec3 p=ro+rd*t; vec2 e=vec2(.0015,0.);
+  vec3 n=normalize(vec3(mapB2(p+e.xyy)-mapB2(p-e.xyy),mapB2(p+e.yxy)-mapB2(p-e.yxy),mapB2(p+e.yyx)-mapB2(p-e.yyx)));
+  // liquid metal tinted by the palette: GGX key light, studio reflections, Fresnel, a cavity term for the folds
+  vec3 v=-rd, l=normalize(vec3(-.5,.7,.6)); l.xz*=rr; vec3 hv=normalize(l+v);   // key light travels with the camera
+  float nv=max(dot(n,v),1e-3), nl=max(dot(n,l),0.), nh=max(dot(n,hv),0.);
+  float a2=.035, D=a2/(PI*sq1(nh*nh*(a2-1.)+1.));
+  vec3 tint=pal(dot(n,vec3(.3,.5,.2))+T*.05+P.x);
+  // coloured lacquer over the palette: lit diffuse body, a clear coat reflecting the studio, Fresnel at the rim
+  float F=.04+.96*pow(1.-nv,5.);
+  float ao=clamp(mapB2(p+n*.15)/.15*.6+.4,0.,1.);
+  float wrap=max(dot(n,l)*.7+.3,0.);
+  vec3 rf=reflect(rd,n); rf.xz*=rot(-TT*.2); vec3 refl=studio(rf,pal(.6+P.y)*(.6+B));
+  col=tint*(.1+wrap*.6)*ao*(1.-F)+refl*(.05+F*.6)*ao+vec3(1.)*D*nl*.06;
+  col+=pal(.6+P.y)*pow(1.-nv,3.)*(.8+B)*ao*(.4+.6*wrap);   // the palette's sheen colour wraps the body as before
+ }
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Fractal Bloom', energy:0, src:`
+void mainC(){
  vec2 z=UV*(1.7-.25*B); z*=rot(TT*.05);
  vec2 c=vec2(-.78+.12*sin(TT*.13+P.x*6.),.15+.12*cos(TT*.17+P.y*6.))+vec2(M,H)*.03;
  float it=0.;
@@ -1923,9 +2444,34 @@ void main(){
  if(it<99.){ float sm=it-log2(log2(dot(z,z)))+4.; col=pal(sm*.035+T*.04)*(.4+.6*smoothstep(0.,30.,sm))*(.7+L); }
  col+=pal(.0)*K*.08;
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Cell Pulse', energy:1, src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 z=UV*(1.7-.25*B); z*=rot(TT*.05);
+ vec2 c=vec2(-.78+.12*sin(TT*.13+P.x*6.),.15+.12*cos(TT*.17+P.y*6.))+vec2(M,H)*.03;
+ vec2 dz=vec2(1.,0.); float it=0., trap=1e9;
+ for(int i=0;i<100;i++){
+  dz=2.*vec2(z.x*dz.x-z.y*dz.y,z.x*dz.y+z.y*dz.x);
+  z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)+c; trap=min(trap,abs(length(z)-.5));
+  if(dot(z,z)>64.)break; it+=1.;
+ }
+ vec3 col=vec3(0.);
+ if(it<99.){
+  float sm=it-log2(log2(dot(z,z)))+4.;
+  // distance estimate: a lit edge that hugs the set, and depth shading from an orbit trap
+  float de=.5*length(z)*log(length(z))/max(length(dz),1e-6), px=AAW*(1.7-.25*B);
+  float edge=exp(-de/(px*2.5));
+  col=pal(sm*.035+T*.04)*(.4+.6*smoothstep(0.,30.,sm))*(.7+L);
+  col*=.75+.5*smoothstep(.4,0.,trap);
+  col+=pal(sm*.035+T*.04+.15)*edge*.6*(.6+L);
+ } else col=pal(.5+T*.04)*.015;
+ col+=pal(.0)*K*.08;
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Cell Pulse', energy:1, src:`
+void mainC(){
  vec2 p=UV*(3.+P.x*4.)*(1.-.1*K);
  vec2 n=floor(p), f=fract(p);
  float d1=8.,d2=8.; vec2 mid=vec2(0.);
@@ -1940,9 +2486,32 @@ void main(){
  vec3 col=pal(h+T*.03)*(.08+s*s*1.3)*(1.-d1*.8);
  col+=pal(h+.5)*(1.-smoothstep(0.,.06,d2-d1))*(.2+B*1.2);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Aurora', energy:0, maxMirror:1, src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 p=UV*(3.+P.x*4.)*(1.-.1*K);
+ vec2 n=floor(p), f=fract(p);
+ float d1=8.,d2=8.; vec2 mid=vec2(0.), m1=vec2(0.);
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+  vec2 g=vec2(float(i),float(j)), o=hash2(n+g); o=.5+.4*sin(TT*.8+TAU*o);
+  vec2 r=g+o-f; float d=dot(r,r);
+  if(d<d1){d2=d1;d1=d;mid=n+g;m1=r;} else if(d<d2) d2=d;
+ }
+ d1=sqrt(d1); d2=sqrt(d2);
+ float h=hash(mid), s=spec(h*.9), w=AAW*(3.+P.x*4.);
+ // cells as soft gel domes: lit from the top-left, with a bright membrane where they meet
+ vec3 nrm=normalize(vec3(-m1*1.4,max(.2,1.-d1*1.2)));
+ float lit=.35+.65*max(dot(nrm,normalize(vec3(-.5,.6,.6))),0.);
+ vec3 col=pal(h+T*.03)*(.06+s*s*1.3)*(1.-d1*.8)*lit;
+ col+=pal(h)*pow(max(dot(nrm,normalize(vec3(-.3,.4,.85))),0.),30.)*(.15+s)*.5;
+ float edge=1.-aa(.05,w,d2-d1);
+ col+=pal(h+.5)*edge*(.2+B*1.2)+pal(h+.5)*.04*exp(-(d2-d1)*20.)*(.3+B);
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Aurora', energy:0, maxMirror:1, src:`
+void mainC(){
  vec2 f=FC(); vec2 p=f/R;
  vec3 col=mix(vec3(.0,.01,.03),vec3(.02,.03,.08),p.y);
  vec2 sp=f/R.y*80.; float st=hash(floor(sp));
@@ -1958,9 +2527,35 @@ void main(){
  }
  col+=pal(.1)*K*.05;
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Neon Horizon', energy:1, maxMirror:1, src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 f=FC(); vec2 p=f/R;
+ vec3 col=mix(vec3(.0,.01,.03),vec3(.02,.03,.08),p.y);
+ col+=vec3(.02,.03,.05)*exp(-p.y*5.);                        // airglow at the horizon
+ for(int k=0;k<2;k++){
+  float sc=k==0?80.:160.; vec2 sp=f/R.y*sc+float(k)*7.; vec2 id=floor(sp); float st=hash(id);
+  vec2 o=fract(sp)-.5-(hash2(id)-.5)*.6; float px=sc/R.y;
+  col+=mix(vec3(.8,.9,1.),vec3(1.,.85,.7),hash(id+3.))*step(.982,st)*exp(-dot(o,o)/(px*px*.8+.004))*(.55+.45*sin(T*2.+st*50.))*(k==0?1.:.45);
+ }
+ for(int i=0;i<5;i++){
+  float fi=float(i);
+  float n=fbmQ(vec2(p.x*(1.5+fi*.3)+fi*3.,TT*.12+fi*1.7),5);
+  float yc=.3+.35*n+fi*.05, d=p.y-yc;
+  // a sharp lower hem and tall curtains above it, combed into vertical rays that shimmer
+  float rays=.45+.55*gn2(vec2(p.x*120.+fi*10.+n*30.,TT*.6))*(.6+.4*gn2(vec2(p.x*25.+fi,TT*.2)));
+  float band=exp(-d*d*400.)*1.2+step(0.,d)*exp(-d*5.)*.55*rays;
+  band*=.5+.5*noise(vec2(p.x*80.+fi*10.,TT*.5));
+  vec3 c1=pal(fi*.12+p.x*.25+T*.02+P.x), c2=pal(fi*.12+p.x*.25+T*.02+P.x+.25);
+  col+=mix(c1,c2,smoothstep(0.,.25,d))*band*(.12+spec(fract(p.x*.8+fi*.1))*.9)*(.5+L)*1.3;
+ }
+ col+=pal(.1)*K*.05;
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Neon Horizon', energy:1, maxMirror:1, src:`
+void mainC(){
  vec2 uv=UV; float hz=-.05;
  vec3 col;
  if(uv.y>hz){
@@ -1986,9 +2581,42 @@ void main(){
   col=vec3(.02,0.,.04)+pal(.8+P.x*.2)*line*fade*(.6+B*1.2)+pal(.8)*exp(-y*12.)*.3;
  }
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Spiral Galaxy', energy:0, src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; float hz=-.05, w=AAW;
+ vec3 col;
+ if(uv.y>hz){
+  float y=uv.y-hz;
+  col=mix(pal(.75+P.x*.2)*.3,vec3(.02,.0,.05),smoothstep(0.,.6,y));
+  col+=pal(.75+P.x*.2)*.05*exp(-y*25.);   // haze on the horizon
+  vec2 sc=uv-vec2(0.,.2); float sr=.3*(1.+.06*B), sd=length(sc);
+  float k=clamp(-sc.y/sr,0.,1.);
+  float cut=aa(k*.7,w*18.,fract(sc.y*18.+T*.4))*(1.-aa(1.-w*18.,w*18.,fract(sc.y*18.+T*.4)));
+  vec3 sun=mix(pal(.05+P.y),pal(.35+P.y),clamp((sc.y+sr)/(2.*sr),0.,1.));
+  col+=sun*(1.-aa(sr-w,w,sd))*mix(1.,cut,step(.001,k))*(1.2+K*.4);
+  col+=pal(.1+P.y)*.025/(abs(sd-sr)+.04)*(.3+B);
+  float m=spec(clamp(abs(uv.x)*.85,0.,1.))*.22;
+  col=mix(col,pal(.6+P.y*.2)*.06*(1.+.5*smoothstep(0.,m+.001,y)),1.-aa(m,w,y));
+  col+=pal(.6+P.y*.2)*glowL(abs(y-m),.0015,.01)*(.6+H);
+ } else {
+  float y=hz-uv.y, z=.25/y;
+  vec2 g=vec2(uv.x*z,z+TT*2.), gl=abs(fract(g)-.5);
+  float px=w*z/y, lw=.02+z*.006;
+  float lx=1.-aa(lw,px,.5-gl.x), ly=1.-aa(lw,px*(1.+abs(uv.x)/y),.5-gl.y);
+  float line=max(lx,ly)*smoothstep(1.,.25,px);          // fade lines once they get finer than a pixel
+  float fade=exp(-z*.08);
+  // a glossy floor: the sun and sky reflected and blurred with distance
+  vec2 rp=vec2(uv.x,2.*hz-uv.y)-vec2(0.,.2); float rs=length(rp);
+  vec3 refl=mix(pal(.05+P.y),pal(.35+P.y),.3)*(1.-smoothstep(.3,.36,rs))*.12*(.6+.4*gn2(vec2(uv.x*40.,z*3.)));
+  col=vec3(.02,0.,.04)+refl+pal(.8+P.x*.2)*line*fade*(.7+B*1.3)+pal(.8)*exp(-y*12.)*.3;
+ }
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Spiral Galaxy', energy:0, src:`
+void mainC(){
  vec2 uv=UV*(1.2-.15*B); uv*=rot(-TT*.08);
  float r=length(uv), a=atan(uv.y,uv.x);
  float arms=floor(2.+P.x*3.);
@@ -2000,10 +2628,32 @@ void main(){
  vec2 sg=uv*40.; float st=hash(floor(sg));
  col+=step(.97,st)*(1.-smoothstep(0.,.25,length(fract(sg)-.5)))*(.3+spec(st)*1.5)*pal(st);
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV*(1.2-.15*B); uv*=rot(-TT*.08);
+ float r=length(uv), a=atan(uv.y,uv.x), arms=floor(2.+P.x*3.);
+ float sp=a*arms+log(r+1e-3)*(3.+P.y*3.)-TT*.4;
+ float v=pow(.5+.5*sin(sp),3.);
+ float dust=fbmQ(uv*4.+vec2(TT*.1),5);
+ // dark dust lanes on the inside edge of each arm, star-forming knots along it, a warm bulge
+ float lane=smoothstep(.55,.9,.5+.5*sin(sp+.7))*smoothstep(.05,.3,r)*(.5+dust);
+ float knots=pow(gn2(vec2(sp*1.7,r*30.)),6.)*v*6.;
+ vec3 col=pal(r*.8+T*.03)*v*exp(-r*2.2)*(.5+dust)*(1.3+L)*(1.-.75*lane);
+ col+=pal(r*.8+.55)*knots*exp(-r*2.)*(.4+H);
+ col+=mix(vec3(1.,.85,.65),pal(.1+T*.05),.4)*(.05/(r+.04)+.4*exp(-r*r*60.))*(.6+B*1.5);
+ for(int k=0;k<2;k++){
+  float sc=k==0?40.:90.; vec2 sg=uv*sc+float(k)*13.; float st=hash(floor(sg));
+  float sd=length(fract(sg)-.5-(hash2(floor(sg))-.5)*.5);
+  col+=step(.965,st)*exp(-sd*sd/(AAW*AAW*sc*sc*2.+.002))*(.3+spec(st)*1.5)*mix(vec3(1.),pal(st),.5)*(k==0?1.:.5);
+ }
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Hex Pulse', energy:2, src:`
 float hexD(vec2 p){p=abs(p);return max(dot(p,normalize(vec2(1.,1.732))),p.x);}
-void main(){
+void mainC(){
  vec2 uv=UV*(6.+P.x*6.);
  vec2 r=vec2(1.,1.732), h=r*.5;
  vec2 a=mod(uv,r)-h, b=mod(uv-h,r)-h;
@@ -2019,9 +2669,29 @@ void main(){
  vec3 col=pal(dist*.03+T*.03)*(rim*(.25+wv*B*1.5)+fill*s*s*1.2);
  col+=pal(dist*.03+.5)*exp(-abs(dist-BT*25.))*exp(-BT*2.)*inside;
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Liquid Silk', energy:0, src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ float sc=6.+P.x*6.; vec2 uv=UV*sc;
+ vec2 r=vec2(1.,1.732), h=r*.5;
+ vec2 a=mod(uv,r)-h, b=mod(uv-h,r)-h, gv=dot(a,a)<dot(b,b)?a:b, id=uv-gv;
+ float dist=length(id), s=spec(fract(dist*.04+P.y)*.9), wv=.5+.5*sin(dist*.6-TT*3.);
+ float e=hexD(gv), w=AAW*sc;
+ float inside=1.-aa(.47,w,e);
+ float rim=aa(.4,.04+w,e)*inside;
+ float fill=1.-smoothstep(.0,.45,e*(1.25-s));
+ // bevelled glass tiles: a lit chamfer and a sheen across each face
+ float bev=smoothstep(.36,.47,e)*inside, sh=.5+.5*dot(normalize(gv+1e-4),normalize(vec2(-.6,.8)));
+ vec3 pc=pal(dist*.03+T*.03);
+ vec3 col=pc*(rim*(.25+wv*B*1.5)+fill*s*s*1.3)+pc*bev*sh*.12*(.5+s);
+ col+=pal(dist*.03+.5)*exp(-abs(dist-BT*25.))*exp(-BT*2.)*inside*1.2;
+ col+=vec3(.008,.009,.012)*inside*(1.-fill);
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Liquid Silk', energy:0, src:`
+void mainC(){
  vec2 p=UV*(1.5+P.x);
  float t=TT*.15;
  vec2 q=vec2(fbm(p+vec2(0.,t)),fbm(p+vec2(5.2,1.3)-t));
@@ -2031,9 +2701,29 @@ void main(){
  col+=pal(.5)*pow(f,6.)*(1.+H*4.);
  col*=.7+.7*L;
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Orbital Swarm', energy:1, src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 p=UV*(1.5+P.x); float t=TT*.15;
+ vec2 q=vec2(fbm(p+vec2(0.,t)),fbm(p+vec2(5.2,1.3)-t));
+ vec2 r=vec2(fbm(p+3.*q+vec2(1.7,9.2)+.4*B),fbm(p+3.*q+vec2(8.3,2.8)+t));
+ float f=fbm(p+3.*r);
+ // silk sheen: the height field's slope lights the folds like fabric under a soft key
+ vec2 e=vec2(.05,0.);
+ float fx=fbm(p+e.xy+3.*r)-f, fy=fbm(p+e.yx+3.*r)-f;
+ vec3 n=normalize(vec3(-fx,-fy,e.x*1.5));
+ float dif=max(dot(n,normalize(vec3(-.4,.5,.75))),0.);
+ float sh=pow(max(dot(n,normalize(vec3(-.2,.25,1.))),0.),24.);
+ vec3 base=pal(f*1.2+length(q)*.4+T*.02+P.y);
+ vec3 col=base*(f*f*1.8+.1)*(.7+.45*dif)+base*sh*.25*(.4+f);
+ col+=pal(.5)*pow(f,6.)*(1.+H*4.);
+ col*=.7+.7*L;
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Orbital Swarm', energy:1, src:`
+void mainC(){
  vec2 uv=UV; vec3 col=vec3(0.);
  for(int i=0;i<48;i++){
   float fi=float(i);
@@ -2050,9 +2740,30 @@ void main(){
  col+=pal(.5+T*.05)*.02/(length(uv)+.05)*(.3+B);
  col=1.-exp(-col);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Sonic Rings', energy:1, src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; vec3 col=vec3(0.);
+ for(int i=0;i<48;i++){
+  float fi=float(i), h=hash(vec2(fi,7.3)), h2=hash(vec2(fi,1.1));
+  float rr=(.12+h*.55)*(1.+B*.25*h2), sp=(.15+h2*.5)*(mod(fi,2.)*2.-1.), an=TT*sp+fi*2.4;
+  vec2 pos=vec2(cos(an),sin(an)*(.6+.4*P.x))*rr; pos*=rot(fi*.3*P.y);
+  // a short motion trail behind each body, along its orbit
+  vec2 pv=vec2(cos(an-sp*.25),sin(an-sp*.25)*(.6+.4*P.x))*rr; pv*=rot(fi*.3*P.y);
+  vec2 ab=pos-pv, ap=uv-pv; float k=clamp(dot(ap,ab)/max(dot(ab,ab),1e-6),0.,1.);
+  vec2 dv=uv-pos; float d2=dot(dv,dv), dt=length(ap-ab*k);
+  float s=spec(h*.9), sz=.0035+.002*s;
+  vec3 pc=pal(h+T*.03);
+  col+=pc*(exp(-d2/(sz*sz))*2.5+.00007/(d2+.00004))*(.25+s*1.5);
+  col+=pc*exp(-dt*dt/(sz*sz*.5))*k*k*.35*(.25+s*1.5);
+ }
+ col+=pal(.5+T*.05)*.02/(length(uv)+.05)*(.3+B);
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Sonic Rings', energy:1, src:`
+void mainC(){
  vec2 uv=UV; uv*=1.-.05*K;
  float r=length(uv), a=atan(uv.y,uv.x);
  float k=33.6;
@@ -2067,10 +2778,28 @@ void main(){
  vec3 col=pal(fr*.7+T*.03)*ring*(.08+s*s*1.6)*step(r,.72);
  col+=pal(.5+T*.05)*exp(-abs(r-BT*1.2)*30.)*exp(-BT*2.)*.8;
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; uv*=1.-.05*K;
+ float r=length(uv), a=atan(uv.y,uv.x), k=33.6;
+ float id=floor(r*k), fr=id/(k*.72), s=spec(clamp(fr,0.,1.)), fb=fract(r*k);
+ float dir=mod(id,2.)*2.-1., seg=floor(3.+hash(vec2(id,P.x))*6.);
+ float wr=AAW*k, wa=AAW*seg/(TAU*max(r,.01));
+ float ph=fract(a/TAU*seg+TT*.15*dir*(1.+id*.05)), th=.35*(1.-s);
+ float dash=aa(th,wa,ph)*(1.-aa(1.-wa,wa,ph));
+ float ring=aa(.25,wr,fb)*(1.-aa(.75,wr,fb))*dash;
+ vec3 pc=pal(fr*.7+T*.03);
+ vec3 col=pc*ring*(.08+s*s*1.8)*(1.-aa(.72,AAW,r));
+ col+=pc*.015*(.2+s*s)*exp(-abs(fb-.5)*4.)*(1.-aa(.72,AAW,r));   // glow between the dashes
+ col+=pal(.5+T*.05)*exp(-abs(r-BT*1.2)*30.)*exp(-BT*2.)*1.;
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Cube Field', energy:2, src:`
 float sdBox(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
-void main(){
+void mainC(){
  vec2 uv=UV;
  vec3 ro=vec3(0.,0.,TT*2.), rd=normalize(vec3(uv,1.));
  rd.xy*=rot(TT*.1+sin(TT*.3)*.3);
@@ -2091,9 +2820,38 @@ void main(){
  col+=K*.08*pal(.5);
  col=1.-exp(-col);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Ribbons', energy:0, src:`
+}
+// film look
+float sdBoxC(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
+vec4 cubeAt(vec3 p){ vec3 c=floor(p/2.), q=mod(p,2.)-1.; float h=hash(c.xy+c.z*7.1); q.xy*=rot(TT*.5+h*6.); float s=spec(h*.8); return vec4(sdBoxC(q,vec3(.15+.25*s*(.5+B))),h,s,0.); }
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ vec3 ro=vec3(0.,0.,TT*2.), rd=normalize(vec3(uv,1.));
+ rd.xy*=rot(TT*.1+sin(TT*.3)*.3);
+ float t=0., glow=0.; vec4 c; bool hit=false;
+ for(int i=0;i<80;i++){
+  c=cubeAt(ro+rd*t);
+  glow+=.01/(.02+abs(c.x))*(.2+c.z);
+  if(c.x<.001*t){ hit=true; break; }
+  t+=max(c.x*.7,.02); if(t>30.) break;
+ }
+ vec3 col=pal(t*.04+T*.03+P.x)*glow*.07*exp(-t*.04);
+ if(hit){
+  // glassy emissive cubes: edges glow, faces reflect the corridor of light
+  vec3 p=ro+rd*t; vec2 e=vec2(.002,0.);
+  vec3 n=normalize(vec3(cubeAt(p+e.xyy).x-cubeAt(p-e.xyy).x,cubeAt(p+e.yxy).x-cubeAt(p-e.yxy).x,cubeAt(p+e.yyx).x-cubeAt(p-e.yyx).x));
+  float fr=pow(1.-max(dot(n,-rd),0.),4.);
+  vec3 pc=pal(c.y*.3+t*.04+T*.03+P.x);
+  col+=pc*(.15+c.z*1.4)*exp(-t*.06)*(.3+.7*fr)+pc*fr*.25*exp(-t*.05);
+ }
+ col+=K*.08*pal(.5);
+ col=mix(col,pal(.5+T*.02)*.02,1.-exp(-t*.03));   // depth haze
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Ribbons', energy:0, src:`
+void mainC(){
  vec2 uv=UV;
  vec3 col=vec3(0.);
  for(int i=0;i<12;i++){
@@ -2106,10 +2864,29 @@ void main(){
  }
  col=1.-exp(-col*.7);
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; vec3 col=vec3(0.);
+ for(int i=0;i<12;i++){
+  float fi=float(i), s=spec(fi/12.*.85+.03);
+  float a1=1.5+fi*.15, a2=.5+fi*.07, A=.1+s*.3;
+  float y=sin(uv.x*a1+TT*a2+fi)*A+sin(uv.x*3.1-TT*.8+fi*2.)*.05+(fi-5.5)*.03*P.x;
+  float dy=cos(uv.x*a1+TT*a2+fi)*A*a1+cos(uv.x*3.1-TT*.8+fi*2.)*.155;
+  // true distance to the curve (slope corrected), and a ribbon with width that twists along its length
+  float d=abs(uv.y-y)/sqrt(1.+dy*dy);
+  float tw=.004+.006*abs(sin(uv.x*2.+fi+TT*.3));
+  float body=1.-aa(tw,AAW,d), edge=exp(-sq1(d-tw)/(AAW*AAW*2.));
+  vec3 pc=pal(fi/12.+T*.03);
+  col+=pc*(body*(.1+.35*abs(sin(uv.x*2.+fi+TT*.3)))+edge*.35+glowL(d,.0015,.02)*.35)*(.3+s*1.2);
+ }
+ gl_FragColor=vec4(col,1.);
+}
+`},
 /* ---------- Landscapes & timelapses ---------- */
 {name:'Sunset Timelapse', energy:0, cat:'land', maxMirror:1, src:`
-void main(){
+void mainC(){
  vec2 uv=UV;
  float ph=fract(TT*.012+P.x);
  float sh=.32*cos(ph*TAU)+.02;
@@ -2145,7 +2922,58 @@ void main(){
  }
  col+=hor*K*.06;
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ float ph=fract(TT*.012+P.x), sh=.32*cos(ph*TAU)+.02, sx=.55*sin(ph*TAU);
+ float dayF=smoothstep(.05,.3,sh), nightF=1.-smoothstep(-.22,-.03,sh);
+ vec3 top=mix(mix(vec3(.16,.1,.32),vec3(.22,.45,.85),dayF),vec3(.01,.012,.04),nightF);
+ vec3 hor=mix(mix(vec3(1.,.45,.15),vec3(.7,.82,.95),dayF),vec3(.05,.05,.12),nightF);
+ hor=mix(hor,pal(.1),.15*(1.-dayF));
+ float y=uv.y;
+ vec3 col=mix(hor,top,smoothstep(-.15,.45,y));
+ vec2 sp=vec2(sx,sh); float sd=length(uv-sp), sunV=1.-nightF;
+ // forward-scattering glow around the sun and a limb-darkened disc bright enough to bloom
+ vec3 sunC=mix(vec3(1.,.5,.2),vec3(1.,.9,.75),dayF);
+ col+=sunC*(.04/(sd+.05)+.6*exp(-sd*9.))*(.6+B*.8)*sunV*(1.-dayF*.6);
+ float disc=1.-aa(.033,AAW,sd);
+ col=mix(col,vec3(1.,.92,.75)*(3.5-2.*sq1(sd/.033)),disc*sunV);
+ vec2 sg=FC()/R.y*90.; vec2 sid=floor(sg); float st=hash(sid);
+ vec2 so=fract(sg)-.5; float spx=90./R.y;
+ col+=vec3(.9,.95,1.)*step(.982,st)*exp(-dot(so,so)/(spx*spx+.003))*nightF*(.6+.4*sin(T*3.+st*40.)+H*.5);
+ // clouds with thickness: light comes through the side facing the sun (silver lining), the cores stay dark
+ float cy=y+.05;
+ vec2 cp=vec2(uv.x*1.6+TT*.18,cy*4.5-TT*.01);
+ float cl0=fbmQ(cp,5)*.7+fbmQ(cp*2.3+3.,4)*.3;
+ vec2 tow=normalize(sp-uv+1e-4)*.06;
+ float clS=fbmQ(cp+vec2(tow.x*1.6,tow.y*4.5),5)*.7+fbmQ((cp+vec2(tow.x*1.6,tow.y*4.5))*2.3+3.,4)*.3;
+ float cl=smoothstep(.45,.75,cl0)*smoothstep(-.02,.15,cy)*(1.-smoothstep(.3,.5,cy)*.5);
+ float thick=clamp((cl0-clS)*4.+.5,0.,1.);
+ vec3 cc=mix(mix(vec3(.95,.45,.3),vec3(.97),dayF),vec3(.08,.08,.12),nightF);
+ vec3 lit=sunC*(.6+1.6*exp(-sd*2.5))*sunV;
+ cc=cc*mix(.45,1.,1.-thick)+lit*(1.-thick)*.7*exp(-sd*1.5)+sunC*2.*exp(-sd*6.)*sunV*smoothstep(.75,.45,cl0);
+ cc*=.75+.25*fbmQ(cp*3.+1.,3);
+ col=mix(col,cc,cl*.88);
+ // crepuscular rays when the sun is low
+ float ang=atan(uv.y-sp.y,uv.x-sp.x);
+ col+=sunC*.06*sunV*(1.-dayF)*smoothstep(.0,.3,gn2(vec2(ang*9.,TT*.05)))*exp(-sd*2.)*step(sp.y,uv.y+.3);
+ for(int i=0;i<4;i++){
+  float fi=float(i);
+  float h=.02-fi*.075+.2*ridge(vec2(uv.x*(1.2+fi*.6)+fi*13.7+P.y*30.+TT*.004*(fi+1.),fi*3.1))-.1;
+  h+=.006*(fbmQ(vec2(uv.x*(30.+fi*20.),fi),3)-.5)*(1.+fi);          // finer ridgeline detail up close
+  float haze=(3.-fi)/3.;
+  vec3 mc=mix(vec3(.015,.015,.03),hor*.7+top*.2,haze*.65)*(1.-nightF*.6);
+  mc+=sunC*.15*haze*sunV*exp(-abs(uv.x-sx)*3.)*(1.-dayF);          // sun-side haze on the far ridges
+  float m=1.-aa(h,AAW,uv.y);
+  col=mix(col,mc,m);
+  col+=hor*.08*haze*exp(-max(uv.y-h,0.)*60.)*(1.-m)*(1.-nightF);  // valley mist sitting on each ridge
+ }
+ col+=hor*K*.06;
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Ocean Sunset', energy:0, cat:'land', maxMirror:1, src:`
 vec3 skyC(vec2 uv,vec2 sp){
  float y=uv.y;
@@ -2159,7 +2987,7 @@ vec3 skyC(vec2 uv,vec2 sp){
  col=mix(col,mix(vec3(.4,.2,.3),vec3(1.,.6,.4),exp(-sd*3.)),cl*.8);
  return col;
 }
-void main(){
+void mainC(){
  vec2 uv=UV; uv.y+=.08;
  vec2 sp=vec2(.2*(P.x-.5),.07+.05*sin(TT*.03));
  vec3 col;
@@ -2176,10 +3004,54 @@ void main(){
  }
  col*=1.+K*.08;
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+vec3 skyF(vec2 uv,vec2 sp){
+ float y=uv.y;
+ vec3 col=mix(vec3(1.,.5,.2),vec3(.18,.12,.35),smoothstep(0.,.45,y));
+ col=mix(col,pal(.05),.15);
+ float sd=length(uv-sp);
+ col+=vec3(1.,.6,.3)*(.04/(sd+.04)+.5*exp(-sd*10.))*(.6+B*.8);
+ col=mix(col,vec3(1.,.93,.78)*3.,1.-aa(.043,AAW,sd));
+ vec2 cp=vec2(uv.x*1.3+TT*.12,y*7.);
+ float c0=fbmQ(cp,5), cs=fbmQ(cp+normalize(sp-uv+1e-4)*vec2(.08,.4),5);
+ float cl=smoothstep(.5,.75,c0)*smoothstep(.02,.12,y);
+ float edge=clamp((c0-cs)*5.+.5,0.,1.);
+ vec3 cc=mix(vec3(.4,.2,.3),vec3(1.,.6,.4),exp(-sd*3.))*mix(1.,.55,edge)+vec3(1.,.65,.35)*(1.-edge)*exp(-sd*4.)*1.2;
+ return mix(col,cc,cl*.85);
+}
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; uv.y+=.08;
+ vec2 sp=vec2(.2*(P.x-.5),.07+.05*sin(TT*.03));
+ vec3 col;
+ if(uv.y>0.){ col=skyF(uv,sp); col+=vec3(1.,.6,.35)*.12*exp(-uv.y*30.); }
+ else{
+  float d=-uv.y, z=1./(d+.015);
+  // wave slopes from several octaves, finer towards the horizon, give the reflection and a Fresnel term
+  vec2 wp=vec2(uv.x*z,z);
+  float w=noise(vec2(wp.x*1.5,wp.y*.4+TT*1.2))*.6+noise(vec2(wp.x*4.,wp.y*1.3-TT*1.7))*.4;
+  float w2=noise(vec2(wp.x*11.,wp.y*3.5+TT*2.3));
+  float ws=(w-.5)+(w2-.5)*.35;
+  vec2 ruv=vec2(uv.x+ws*.04*d*4.,d*.7+ws*.02);
+  float fres=.02+.98*pow(1.-clamp(d*2.2+.1+ws*.15,0.,1.),5.);
+  vec3 refl=skyF(ruv,sp)*vec3(.85,.9,1.);
+  vec3 deep=vec3(.01,.02,.04)+vec3(.04,.03,.04)*(1.-smoothstep(0.,.3,d));
+  col=mix(deep,refl,.35+.65*fres);
+  // the sun's glitter path: many small facets flashing, wider and sparser close to the camera
+  float facets=smoothstep(.6-.12*B,.85,w*.6+w2*.4);
+  float path=exp(-abs(uv.x-sp.x)*(3.+z*.5)/(1.+d*2.));
+  col+=vec3(1.,.75,.45)*facets*path*(2.+H*2.)*(.4+.6*fres);
+  col+=vec3(1.,.6,.35)*.15*exp(-d*25.)*exp(-abs(uv.x-sp.x)*2.);      // haze on the water at the horizon
+  col=mix(col,vec3(.02,.02,.05),smoothstep(.0,.45,d)*.5);
+ }
+ col*=1.+K*.08;
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Mountain Flyover', energy:1, cat:'land', maxMirror:1, src:`
 float terr(vec2 p){return ridge(p*.25)*3.-1.;}
-void main(){
+void mainC(){
  vec2 uv=UV;
  vec3 ro=vec3(sin(TT*.07)*3.,0.,TT*1.6);
  float g=max(terr(ro.xz),terr(ro.xz+vec2(0.,2.)));
@@ -2207,9 +3079,52 @@ void main(){
  }
  col+=vec3(1.,.6,.35)*K*.05;
  gl_FragColor=vec4(pow(col,vec3(.9)),1.);
-}`},
-{name:'Star Trails', energy:0, cat:'land', maxMirror:0, src:`
+}
+// film look
+float terrF(vec2 p){return ridge(p*.25)*3.-1.;}
+float terrD(vec2 p){return terrF(p)+.04*(fbmQ(p*2.,3)-.5);}
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ vec3 ro=vec3(sin(TT*.07)*3.,0.,TT*1.6);
+ float g=max(terrF(ro.xz),terrF(ro.xz+vec2(0.,2.)));
+ ro.y=max(g,.2)+1.1;
+ vec3 fw=normalize(vec3(sin(TT*.07+.6)*.3,-.18,1.));
+ vec3 rt=normalize(cross(vec3(0.,1.,0.),fw)), up=cross(fw,rt);
+ vec3 rd=normalize(fw*1.3+rt*uv.x+up*uv.y);
+ float ph=TT*.01+P.x;
+ vec3 sd=normalize(vec3(.4*sin(ph*TAU),.12+.1*sin(ph*TAU*.5+1.),.8));
+ vec3 sunC=vec3(1.,.72,.45);
+ vec3 skyc=mix(vec3(1.,.55,.3),vec3(.2,.3,.6),smoothstep(-.05,.4,rd.y));
+ float sdot=max(dot(rd,sd),0.);
+ skyc+=vec3(1.,.6,.3)*pow(sdot,8.)*.5*(1.+B)+vec3(1.,.9,.7)*pow(sdot,600.)*8.;
+ vec3 col=skyc;
+ float t=.3; bool hit=false;
+ for(int i=0;i<120;i++){ vec3 p=ro+rd*t; float h=p.y-terrF(p.xz); if(h<.0015*t){hit=true;break;} t+=max(h*.45,.01); if(t>45.)break; }
+ if(hit){
+  vec3 p=ro+rd*t; vec2 e=vec2(.01+.002*t,0.);
+  vec3 n=normalize(vec3(terrD(p.xz-e.xy)-terrD(p.xz+e.xy),2.*e.x,terrD(p.xz-e.yx)-terrD(p.xz+e.yx)));
+  // soft shadow from the low sun, marched across the terrain
+  float sh=1., st=.05;
+  for(int i=0;i<24;i++){ if(FQ<.5&&i>=10) break; vec3 q=p+sd*st; float h=q.y-terrF(q.xz); sh=min(sh,6.*h/st); st+=max(h*.6,.08); if(sh<.01||st>12.) break; }
+  sh=clamp(sh,0.,1.); sh=sh*sh*(3.-2.*sh);
+  float ao=clamp(.45+.55*(p.y-terrF(p.xz+n.xz*.4)+.2)/.6,0.,1.)*(.6+.4*n.y);
+  float dif=max(dot(n,sd),0.);
+  vec3 rock=mix(vec3(.22,.18,.16),vec3(.42,.36,.3),gn2(p.xz*3.))*(.8+.4*gn2(p.xz*17.));
+  float snow=smoothstep(.55,.8,n.y+.08*(gn2(p.xz*9.)-.5))*smoothstep(.8,1.4,p.y);
+  vec3 alb=mix(rock,vec3(.92,.94,1.),snow);
+  vec3 c=alb*(sunC*dif*sh*2.2+vec3(.15,.2,.35)*(.5+.5*n.y)*ao*1.25+sunC*.12*(1.-sh)*max(dot(n,sd)+.3,0.)+vec3(.25,.15,.1)*max(-n.y*.5+.3,0.)*.2);
+  c+=sunC*snow*pow(max(dot(reflect(rd,n),sd),0.),30.)*sh*.6;             // sparkle on the snow
+  // aerial perspective: distance fades into the sky, warmer towards the sun
+  float fo=1.-exp(-t*.05);
+  col=mix(c,skyc*.9+sunC*pow(sdot,4.)*.25,fo);
+ }
+ col+=vec3(1.,.6,.35)*K*.05;
+ gl_FragColor=vec4(pow(max(col,0.),vec3(.9)),1.);
+}
+`},
+{name:'Star Trails', energy:0, cat:'land', maxMirror:0, src:`
+void mainC(){
  vec2 uv=UV;
  vec3 col=mix(vec3(.04,.05,.12),vec3(.005,.008,.025),smoothstep(-.3,.5,uv.y));
  col+=vec3(.25,.12,.08)*exp(-(uv.y+.25)*6.)*.5;
@@ -2235,9 +3150,39 @@ void main(){
  float hz=-.27+.1*ridge(vec2(uv.x*1.8+P.y*10.,.5));
  col=mix(col,vec3(.008,.01,.02),1.-smoothstep(hz-.002,hz,uv.y));
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Thunderstorm', energy:2, cat:'land', maxMirror:0, src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ vec3 col=mix(vec3(.04,.05,.12),vec3(.005,.008,.025),smoothstep(-.3,.5,uv.y));
+ col+=vec3(.25,.12,.08)*exp(-(uv.y+.25)*6.)*.6+vec3(.05,.06,.1)*exp(-(uv.y+.25)*14.);
+ vec2 pole=vec2(-.15+.3*P.x,.42), d=uv-pole;
+ float r=length(d), a=atan(d.y,d.x), wr=AAW*95.;
+ for(int k=0;k<3;k++){
+  float fk=float(k); if(FQ<.5&&k==2) break;
+  float rr=r*95.+fk*.33, id=floor(rr), fr=fract(rr), h=hash(vec2(id,fk+1.));
+  if(h>.3){
+   float a0=hash(vec2(id,fk+7.))*TAU, len=1.+2.*hash(vec2(fk,id));
+   float ang=mod(a-a0-TT*.06,TAU), on=1.-aa(len,AAW/max(r,.01),ang)*(1.-aa(.0,.001,ang)*0.);
+   float line=exp(-sq1(fr-.5)/(.004+wr*wr*.25));
+   float bright=(.25+.75*ang/len)*(.35+spec(id/95.)*1.4);
+   vec3 sc=mix(vec3(.6,.72,1.),vec3(1.,.8,.55),hash(vec2(id,fk+3.)));
+   float head=exp(-sq1((len-ang)*r*95.)*.8);                       // the star itself at the end of its arc
+   col+=sc*(line*on*bright*(.5+.5*h)*(k==2?.5:1.)+line*head*bright*1.5);
+  }
+ }
+ col+=vec3(.8,.9,1.)*.004/(r+.004)*(.5+K);
+ float hz=-.27+.1*ridge(vec2(uv.x*1.8+P.y*10.,.5));
+ hz+=.004*(fbmQ(vec2(uv.x*60.,1.),3)-.5)+.012*smoothstep(.55,.95,gn2(vec2(uv.x*40.,3.)))*gn2(vec2(uv.x*300.,1.));   // trees on the ridge
+ float m=1.-aa(hz,AAW,uv.y);
+ col=mix(col,vec3(.008,.01,.02),m);
+ col+=vec3(.12,.07,.05)*exp(-max(uv.y-hz,0.)*25.)*(1.-m)*.6;
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Thunderstorm', energy:2, cat:'land', maxMirror:0, src:`
+void mainC(){
  vec2 uv=UV;
  vec3 col=mix(vec3(.12,.13,.16),vec3(.03,.035,.05),smoothstep(-.2,.5,uv.y));
  float fl=K*step(.35,hash(vec2(BC,1.)));
@@ -2263,7 +3208,47 @@ void main(){
  float hz=-.33+.08*ridge(vec2(uv.x*1.5+P.x*9.,3.));
  col=mix(col,vec3(.01,.012,.015)+vec3(.2,.22,.3)*fl*.25,1.-smoothstep(hz-.002,hz,uv.y));
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ vec3 col=mix(vec3(.12,.13,.16),vec3(.03,.035,.05),smoothstep(-.2,.5,uv.y));
+ float fl=K*step(.35,hash(vec2(BC,1.))), bx=(hash(vec2(BC,2.))-.5)*1.1;
+ vec2 cp=vec2(uv.x*2.+TT*.25,uv.y*3.-TT*.05);
+ float den=fbmQ(cp,6)+.5*fbmQ(cp*2.+TT*.1,4);
+ // the cloud deck is shaded from below: lumpy undersides catch the flash, thick parts swallow it
+ float denU=fbmQ(cp+vec2(0.,-.15),6)+.5*fbmQ((cp+vec2(0.,-.15))*2.+TT*.1,4);
+ float under=clamp((den-denU)*3.+.5,0.,1.);
+ float cm=smoothstep(.5,1.1,den)*smoothstep(-.05,.2,uv.y);
+ col=mix(col,vec3(.24,.25,.3)*(.4+den*.6)*(.75+.5*under),cm);
+ col+=vec3(.05,.06,.08)*fbmQ(cp*.5+3.,3)*(.5+L);
+ col+=vec3(.55,.6,.85)*fl*(den*.6+.2)*(.5+under)*exp(-abs(uv.x-bx)*2.5)*1.8;
+ float y=uv.y;
+ if(y<.22){
+  float off=(fbm(vec2(y*6.,BC*3.1))-.5)*.35+(noise(vec2(y*40.,BC))-.5)*.04;
+  float dd=abs(uv.x-bx-off*(.22-y)*2.5);
+  float br=(fbm(vec2(y*7.,BC*5.7))-.5)*.3+(noise(vec2(y*50.,BC+3.))-.5)*.03;
+  float db=abs(uv.x-bx-off*(.22-y)*2.5-br*(.05-y)*3.)+step(.05,y);
+  col+=vec3(.8,.85,1.)*fl*(glowL(dd,.0012,.03)*2.5+glowL(db,.0008,.015)*1.2);
+ }
+ // rain as soft streaks with depth: two layers, near ones longer and blurrier
+ for(int k=0;k<2;k++){
+  float fk=float(k), sc=k==0?90.:160.;
+  vec2 rp=vec2(uv.x*sc+uv.y*18.,uv.y*(3.+fk*2.)+TT*(5.+fk*2.));
+  float rr=hash(vec2(floor(rp.x),1.+fk)), rs=fract(rp.y+rr*10.);
+  float fx=abs(fract(rp.x)-.5);
+  col+=vec3(.6,.65,.75)*smoothstep(0.,.08,rs)*(1.-smoothstep(.08,.3,rs))*step(.55,rr)*smoothstep(.5,.1,fx)*.08*(.6+L+fl*2.)*(k==0?1.:.6);
+ }
+ float hz=-.33+.08*ridge(vec2(uv.x*1.5+P.x*9.,3.));
+ float m=1.-aa(hz,AAW,uv.y);
+ vec3 gnd=vec3(.01,.012,.015)+vec3(.2,.22,.3)*fl*.25;
+ gnd+=vec3(.55,.6,.85)*fl*.15*exp(-abs(uv.x-bx)*4.)*exp(-(hz-uv.y)*12.);   // wet ground mirrors the flash
+ col=mix(col,gnd,m);
+ col+=vec3(.1,.11,.14)*exp(-abs(uv.y-hz)*30.)*(1.-m)*.5;                     // rain haze on the horizon
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Arctic Lake', energy:0, cat:'land', maxMirror:1, src:`
 vec3 arcticSky(vec2 p){
  vec3 col=mix(vec3(.01,.03,.06),vec3(.0,.005,.02),smoothstep(-.1,.5,p.y));
@@ -2280,7 +3265,7 @@ vec3 arcticSky(vec2 p){
  col+=step(.986,st)*(1.-smoothstep(0.,.22,length(fract(sg)-.5)))*.8;
  return col;
 }
-void main(){
+void mainC(){
  vec2 uv=UV;
  float wl=-.18;
  vec2 p=uv; bool water=uv.y<wl;
@@ -2290,9 +3275,53 @@ void main(){
  if(p.y<mh) col=vec3(.01,.015,.025)+vec3(.1,.3,.25)*(1.-smoothstep(0.,.015,mh-p.y))*.35;
  if(water) col*=vec3(.55,.65,.75);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'City Timelapse', energy:1, cat:'land', maxMirror:0, src:`
+}
+// film look
+vec3 arcticF(vec2 p){
+ vec3 col=mix(vec3(.01,.03,.06),vec3(.0,.005,.02),smoothstep(-.1,.5,p.y));
+ for(int i=0;i<4;i++){
+  float fi=float(i);
+  float n=fbmQ(vec2(p.x*(1.2+fi*.25)+fi*3.,TT*.1+fi*1.7),5);
+  float yc=.05+.25*n+fi*.04, d=p.y-yc;
+  float rays=.5+.5*gn2(vec2(p.x*110.+fi*9.+n*25.,TT*.5));
+  float band=exp(-d*d*320.)*1.1+step(0.,d)*exp(-d*6.)*.5*rays;
+  band*=.55+.45*noise(vec2(p.x*60.+fi*10.,TT*.4));
+  col+=pal(fi*.1+p.x*.15+.3)*band*(.15+spec(fract(p.x*.5+.5+fi*.1))*.9)*(.5+L)*.95;
+ }
+ vec2 sg=p*80.; vec2 id=floor(sg); float st=hash(id); vec2 o=fract(sg)-.5; float px=80./R.y;
+ col+=step(.986,st)*exp(-dot(o,o)/(px*px*.8+.003))*.9;
+ return col;
+}
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; float wl=-.18;
+ vec2 p=uv; bool water=uv.y<wl;
+ float dw=wl-uv.y;
+ if(water){
+  p.y=2.*wl-uv.y;
+  float rip=(noise(vec2(uv.x*20.,uv.y*120.+TT*2.))-.5)+(noise(vec2(uv.x*55.,uv.y*300.+TT*3.1))-.5)*.4;
+  p.x+=rip*.012*(1.+B*2.)*(1.+dw*4.);
+  p.y+=rip*.004*dw*4.;
+ }
+ vec3 col=arcticF(p);
+ float mh=wl+.02+.15*ridge(vec2(p.x*1.4+P.x*20.,2.));
+ mh+=.004*(fbmQ(vec2(p.x*50.,2.),3)-.5);
+ float m=1.-aa(mh,AAW,p.y);
+ // snow on the peaks lit by the aurora above them, a dark treeline at the shore
+ float snow=smoothstep(.04,.0,mh-p.y)*smoothstep(wl+.06,wl+.12,mh);
+ vec3 mcol=vec3(.01,.015,.025)+vec3(.1,.3,.25)*(1.-smoothstep(0.,.015,mh-p.y))*.35;
+ mcol+=pal(.3)*.12*snow*(.6+.4*fbmQ(vec2(p.x*30.,p.y*60.),3))*(.5+L);
+ col=mix(col,mcol,m);
+ if(water){
+  float fres=.25+.75*pow(1.-clamp(dw*3.,0.,1.),3.);
+  col*=vec3(.55,.65,.75)*fres;
+  col+=vec3(.05,.07,.09)*exp(-dw*30.)*(.6+.4*gn2(vec2(uv.x*6.+TT*.1,1.)));   // mist on the lake
+ }
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'City Timelapse', energy:1, cat:'land', maxMirror:0, src:`
+void mainC(){
  vec2 uv=UV;
  vec3 col=mix(vec3(.25,.12,.25),vec3(.02,.02,.06),smoothstep(-.2,.5,uv.y));
  col=mix(col,pal(.6)*.25,.25);
@@ -2330,10 +3359,58 @@ void main(){
  }
  col+=K*.04;
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ vec3 col=mix(vec3(.25,.12,.25),vec3(.02,.02,.06),smoothstep(-.2,.5,uv.y));
+ col=mix(col,pal(.6)*.25,.25);
+ col+=vec3(.4,.22,.15)*.18*exp(-(uv.y+.1)*5.);                           // city glow lighting the haze
+ float cl=fbmQ(vec2(uv.x*1.5+TT*.25,uv.y*4.),5);
+ col=mix(col,vec3(.18,.1,.16)+vec3(.25,.12,.08)*exp(-(uv.y)*4.)*.5,smoothstep(.5,.8,cl)*smoothstep(0.,.2,uv.y)*.7);
+ float road=-.32;
+ for(int j=0;j<2;j++){
+  float fl=float(j), sc=fl<.5?22.:12.;
+  float bx=uv.x*sc+fl*7.3+P.x*50., id=floor(bx);
+  float bh=road+.12+fl*.02+hash(vec2(id,fl+3.))*(.18+fl*.12);
+  float inB=(1.-aa(bh,AAW,uv.y))*step(road,uv.y);
+  if(inB>0.){
+   vec3 bc=fl<.5?vec3(.05,.05,.09):vec3(.02,.02,.04);
+   bc*=.8+.4*smoothstep(road,bh,uv.y);                                    // haze between the near and far blocks
+   vec2 wp=vec2(fract(bx)*(fl<.5?3.:5.),uv.y*(fl<.5?90.:70.)), wid=floor(wp);
+   float lit=step(.45,hash(wid+id*13.1+fl+floor(TT*.6*hash(vec2(id,fl)))));
+   float wx=AAW*sc*(fl<.5?3.:5.), wy=AAW*(fl<.5?90.:70.);
+   float win=aa(.3,wx,fract(wp.x))*aa(.35,wy,fract(wp.y))*step(fract(bx),.94)*step(.06,fract(bx));
+   float s=spec(hash(vec2(id,fl+9.)));
+   vec3 wc=mix(vec3(1.,.75,.4),pal(hash(wid)),.3)*lit*(.25+s*1.4)*(fl<.5?.5:1.);
+   bc+=wc*win*(.8+.4*hash(wid+7.))+wc*.06*(1.-win);                     // glass glows a little round each window
+   bc+=vec3(.9,.2,.15)*step(.8,hash(vec2(id,fl+5.)))*exp(-sq1((uv.y-bh+.006)/.004))*exp(-sq1((fract(bx)-.5)/.04))*(.5+.5*sin(T*3.+id))*1.5; // roof beacons
+   col=mix(col,bc,inB);
+  }
+ }
+ if(uv.y<road){
+  float d0=road-uv.y;
+  col=vec3(.015,.015,.02)+col*0.;
+  // wet asphalt: a stretched reflection of the skyline glow
+  col+=vec3(.35,.25,.2)*.08*exp(-d0*15.)*(.6+.4*gn2(vec2(uv.x*40.,d0*200.)));
+  for(int i=0;i<6;i++){
+   float fi=float(i), ly=road-.02-fi*.028, d=abs(uv.y-ly), dir=fi<3.?1.:-1.;
+   float seg=fract(uv.x*(1.+fi*.3)*.7-TT*(1.2+fi*.15)*dir+hash(vec2(fi,1.)));
+   float streak=smoothstep(0.,.5,seg)*(1.-smoothstep(.85,1.,seg));
+   vec3 lc=fi<3.?vec3(1.,.15,.1):vec3(1.,.9,.7);
+   float lv=(.3+streak*(.5+spec(fi/6.)));
+   col+=lc*glowL(d,.0012,.012)*lv*.7;
+   col+=lc*lv*.05*exp(-abs(uv.y-ly+.012)*60.)*smoothstep(.5,.1,abs(uv.x*.0))*(.5+.5*gn2(vec2(uv.x*80.,fi)));  // their smear on the wet road
+  }
+ }
+ col+=K*.04;
+ gl_FragColor=vec4(col,1.);
+}
+`},
 /* ---------- Psychedelic ---------- */
 {name:'Infinite Zoom', energy:1, cat:'psych', src:`
-void main(){
+void mainC(){
  vec2 uv=UV;
  float zz=9.*(.5-.5*cos(TT*.08));
  float sc=1.6*exp(-zz);
@@ -2343,9 +3420,35 @@ void main(){
  vec3 col=vec3(0.);
  if(it<159.){ float sm=it-log2(log2(dot(z,z)))+4.; col=pal(sm*.02+T*.08+B*.15)*(.6+.4*sin(sm*.3-T*3.))*(.8+L*.6); }
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Acid Melt', energy:1, cat:'psych', src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ float zz=9.*(.5-.5*cos(TT*.08)), sc=1.6*exp(-zz);
+ vec2 c=vec2(-.743643887,.131825904)+uv*rot(TT*.05)*sc;
+ vec2 z=vec2(0.), dz=vec2(0.); float it=0., trap=1e9;
+ for(int i=0;i<200;i++){
+  if(FQ<.5&&i>=160) break;
+  dz=2.*vec2(z.x*dz.x-z.y*dz.y,z.x*dz.y+z.y*dz.x)+vec2(1.,0.);
+  z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)+c; trap=min(trap,length(z-vec2(-.1,.2)));
+  if(dot(z,z)>256.)break; it+=1.;
+ }
+ vec3 col=vec3(0.);
+ if(dot(z,z)>256.){
+  float sm=it-log2(log2(dot(z,z)))+4.;
+  col=pal(sm*.02+T*.08+B*.15)*(.6+.4*sin(sm*.3-T*3.))*(.8+L*.6);
+  // distance estimate: filaments that hug the set glow, and a relief light from the potential's slope
+  float lz=length(z), de=.5*lz*log(lz)/max(length(dz),1e-9), px=AAW*sc;
+  col*=.75+.5*smoothstep(0.,.6,trap);
+  col+=pal(sm*.02+T*.08+.3)*exp(-de/(px*3.))*.7*(.6+L);
+  col*=smoothstep(0.,px*.5,de)*.4+.6;
+ } else col=pal(T*.05)*.01;
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Acid Melt', energy:1, cat:'psych', src:`
+void mainC(){
  vec2 p=UV*(2.5+P.x*2.);
  float t=TT*.5;
  for(int i=1;i<9;i++){
@@ -2356,9 +3459,31 @@ void main(){
  vec3 col=pal(v+T*.05+P.y)*(.5+.5*sin(p.x*.8-T)*sin(p.y*.8))*(.7+L*.6);
  col+=pal(v+.5)*pow(v,8.)*H*1.5;
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Mandala Bloom', energy:1, cat:'psych', src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 p=UV*(2.5+P.x*2.), p0=p;
+ float t=TT*.5;
+ for(int i=1;i<9;i++){
+  float fi=float(i);
+  p+=vec2(.7/fi*sin(fi*p.y+t+.3*fi)+.8,.4/fi*sin(fi*p.x+t*1.1+.3*fi)-1.6)*(.5+.25*B);
+ }
+ float v=sin(p.x+p.y)*.5+.5;
+ float sh=.5+.5*sin(p.x*.8-T)*sin(p.y*.8);
+ // a glossy, oily surface: the colour field's slope becomes a normal that catches a highlight
+ float dv=cos(p.x+p.y);
+ vec3 n=normalize(vec3(dv*.6,dv*.6*sin(p.y*.8),1.));
+ float spec=pow(max(dot(n,normalize(vec3(.3,.4,1.))),0.),30.)*(.3+.7*v);
+ vec3 col=pal(v+T*.05+P.y)*sh*(.7+L*.6);
+ col+=pal(v+.5)*pow(v,8.)*H*1.5;
+ col+=mix(vec3(1.),pal(v+.25),.4)*spec*.25*(.5+sh);
+ col+=pal(v+.7)*.06*pow(1.-abs(dv),12.);                       // thin iridescent seams where colours fold
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Mandala Bloom', energy:1, cat:'psych', src:`
+void mainC(){
  vec2 uv=UV*(1.-.06*K);
  float a=atan(uv.y,uv.x), r=length(uv);
  vec3 col=pal(r*.5+T*.03)*.05;
@@ -2377,9 +3502,33 @@ void main(){
  }
  col=1.-exp(-col*1.3);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Spiral Vortex', energy:2, cat:'psych', src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV*(1.-.06*K);
+ float a=atan(uv.y,uv.x), r=length(uv);
+ vec3 col=pal(r*.5+T*.03)*.04*(1.-r*.6);
+ for(int i=0;i<7;i++){
+  float fi=6.-float(i);
+  float n=floor(2.+fi+P.x*2.)*2., dr=mod(fi,2.)*2.-1.;
+  float an=a+TT*.15*dr/(1.+fi*.3), s=spec(fi/7.*.9);
+  float rad=(.07+fi*.06)*(1.+.12*B);
+  float petal=rad*(.72+(.2+.25*s)*pow(abs(cos(an*n*.5)),.6+P.y*2.));
+  float d=r-petal;
+  // each layer is an enamelled petal: shaded towards its edge, with a gold rim and a soft shadow on the layer below
+  float shade=smoothstep(-rad*.35,0.,d);
+  vec3 pc=pal(fi*.13+T*.04+P.z)*(.25+s*.9)*(.6+.4*cos(r*60.-T*2.))*1.7;
+  pc*=1.-.45*shade; pc+=pal(fi*.13+.1)*.12*(1.-shade)*(.5+.5*cos(an*n));
+  col*=1.-.5*exp(-max(d,0.)*60.)*step(0.,d);
+  col=mix(col,pc,1.-aa(0.,AAW,d));
+  col+=pal(fi*.13+.5)*glowL(abs(d),.0012,.012)*(.5+s)*.9;
+ }
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Spiral Vortex', energy:2, cat:'psych', src:`
+void mainC(){
  vec2 uv=UV;
  float r=length(uv)+1e-4, a=atan(uv.y,uv.x)/TAU;
  float k=1.+floor(P.x*3.);
@@ -2393,9 +3542,32 @@ void main(){
  col*=smoothstep(0.,.15,r);
  col+=pal(T*.1)*K*.3*exp(-r*5.);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Moiré Waves', energy:1, cat:'psych', src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ float r=length(uv)+1e-4, a=atan(uv.y,uv.x)/TAU;
+ float k=1.+floor(P.x*3.), n=2.*floor(3.+P.y*4.);
+ float lx=log(r)*1.2-TT*.6, u=lx+a*k, v=a*n+lx*.5*(P.z>.5?1.:-1.);
+ // anti-aliased checker in log-polar space (the cells shrink towards the centre, so the filter widens there)
+ float fw=AAW/r*(1.2+n/TAU)*1.5;
+ vec2 g=vec2(u*2.,v);
+ vec2 tri=abs(fract(g*.5)-.5)*2.;                 // triangle waves, filtered
+ vec2 tw=smoothstep(.5-fw,.5+fw,tri);
+ float chk=tw.x+tw.y-2.*tw.x*tw.y;
+ chk=mix(chk,.5,smoothstep(.3,.9,fw));
+ float s=spec(fract(-lx*.15));
+ vec3 col=pal(log(r)*.4+T*.06+chk*.3)*(.15+chk*(.6+s));
+ // the tiles bulge: light falls across each cell, and the far end of the throat sinks into haze
+ vec2 cf=fract(g)-.5; col*=.85+.3*(cf.x*-.6+cf.y*.8)*chk*(1.-smoothstep(.2,.6,fw));
+ col*=smoothstep(0.,.15,r);
+ col+=pal(T*.1)*(K*.3+.05)*exp(-r*5.);
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Moiré Waves', energy:1, cat:'psych', src:`
+void mainC(){
  vec2 uv=UV;
  vec2 c1=vec2(sin(TT*.3),cos(TT*.23))*(.15+.15*B);
  vec2 c2=-vec2(cos(TT*.27),sin(TT*.19))*(.15+.15*B);
@@ -2407,7 +3579,25 @@ void main(){
  vec3 col=mix(pal(length(uv)+T*.05)*.08,pal(length(uv)*.5+T*.05+.5)*(.6+L),b);
  col+=K*.1*b;
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ vec2 c1=vec2(sin(TT*.3),cos(TT*.23))*(.15+.15*B), c2=-vec2(cos(TT*.27),sin(TT*.19))*(.15+.15*B);
+ float f=40.+P.x*40.;
+ float v=sin(length(uv-c1)*f-T*2.)*sin(length(uv-c2)*f+T*1.5);
+ float v2=sin((uv.x*cos(TT*.1)+uv.y*sin(TT*.1))*f*.7);
+ float m=mix(v,v*v2,step(.5,P.y));
+ // the edge filter follows how fast the pattern changes, so fine interference stays smooth instead of shimmering
+ float w=AAW*f*2.;
+ float b=smoothstep(-w,w,m);
+ vec3 lo=pal(length(uv)+T*.05)*.06, hi=pal(length(uv)*.5+T*.05+.5)*(.6+L);
+ vec3 col=mix(lo,hi,b)+hi*.25*exp(-abs(m)/(w*1.5+.02))*(.3+L);   // a glow where the waves cross over
+ col+=K*.1*b;
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Fractal Cathedral', energy:2, cat:'psych', src:`
 float sdBox3(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
 float mapM(vec3 p){
@@ -2422,7 +3612,7 @@ float mapM(vec3 p){
  }
  return d;
 }
-void main(){
+void mainC(){
  vec2 uv=UV;
  vec3 ro=vec3(0.,0.,TT*.6), rd=normalize(vec3(uv,1.2));
  rd.xy*=rot(TT*.1);
@@ -2437,10 +3627,52 @@ void main(){
  col+=pal(.5+T*.05)*rim*ao*exp(-t*.2)*(.3+H);
  col+=pal(.3+T*.05)*(1.-ao)*(1.-ao)*.4*K;
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+float mapMF(vec3 p){
+ p=mod(p+1.,2.)-1.;
+ float d=sdBox3(p,vec3(1.)), s=1.;
+ for(int m=0;m<4;m++){
+  vec3 a=mod(p*s,2.)-1.; s*=3.;
+  vec3 r=abs(1.-3.*abs(a));
+  float da=max(r.x,r.y),db=max(r.y,r.z),dc=max(r.z,r.x);
+  d=max(d,(min(da,min(db,dc))-1.)/s);
+ }
+ return d;
+}
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ vec3 ro=vec3(0.,0.,TT*.6), rd=normalize(vec3(uv,1.2));
+ rd.xy*=rot(TT*.1);
+ float t=0., steps=0., glow=0.;
+ for(int i=0;i<110;i++){ float d=mapMF(ro+rd*t); glow+=exp(-d*60.); if(d<.0006*(1.+t)) break; t+=d; steps+=1.; if(t>20.)break; }
+ float ao=1.-steps/110.;
+ vec3 p=ro+rd*t; vec2 e=vec2(.0007*(1.+t),0.);
+ vec3 n=normalize(vec3(mapMF(p+e.xyy)-mapMF(p-e.xyy),mapMF(p+e.yxy)-mapMF(p-e.yxy),mapMF(p+e.yyx)-mapMF(p-e.yyx)));
+ // light comes down the nave from a lamp ahead of the camera: diffuse, soft shadow, polished stone highlights
+ vec3 lp=ro+vec3(sin(TT*.3)*.3,.4,2.5), ld=lp-p; float ll=length(ld); ld/=ll;
+ float sh=1., st=.02;
+ for(int i=0;i<16;i++){ if(FQ<.5) break; float h=mapMF(p+ld*st); sh=min(sh,12.*h/st); st+=clamp(h,.01,.2); if(sh<.02||st>ll) break; }
+ sh=clamp(sh,0.,1.);
+ float cav=clamp(mapMF(p+n*.03)/.03,0.,1.);
+ float dif=max(dot(n,ld),0.)*sh/(1.+ll*ll*.15);
+ float spc=pow(max(dot(reflect(rd,n),ld),0.),40.)*sh/(1.+ll*ll*.15);
+ float rim=pow(1.-max(dot(n,-rd),0.),3.);
+ vec3 base=pal(t*.08+T*.04+P.x+dot(n,vec3(.15,.25,.1)));
+ vec3 col=base*(.35*ao+dif*2.2+.25*max(dot(n,normalize(vec3(.5,.7,-.5))),0.))*ao*cav*(1.1+B*.8)+mix(vec3(1.),base,.5)*spc*.6;
+ col+=pal(.5+T*.05)*rim*ao*exp(-t*.2)*(.3+H)*.6;
+ col+=pal(.3+T*.05)*(1.-ao)*(1.-ao)*.4*K;
+ // dusty air: light scattered along the view, deep halls fade into it
+ vec3 fogc=pal(.5+T*.03)*.05*(1.+L);
+ col=mix(col,fogc,1.-exp(-t*.1));
+ col+=pal(.2+T*.05)*glow*.004*(.5+B);
+ gl_FragColor=vec4(col,1.);
+}
+`},
 /* ---------- Cyber characters (Anyma-style, original designs) ---------- */
 {name:'Android Titan', energy:1, cat:'chars', maxMirror:1, src: SDFLIB + HEADSDF + `
-void main(){
+void mainC(){
  vec2 uv=UV;
  vec3 ro=vec3(0.,-.45,-3.5), ta=vec3(0.,-.15,0.);
  vec3 fw=normalize(ta-ro), rt=normalize(cross(vec3(0.,1.,0.),fw)), up=cross(fw,rt);
@@ -2464,9 +3696,64 @@ void main(){
  }
  col+=pal(.5)*K*.04;
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Hologram Bust', energy:1, cat:'chars', maxMirror:1, src: SDFLIB + HEADSDF + `
+}
+// film look
+vec3 envT(vec3 r){
+ // the same stage as before (side strips in the palette, a top softbox, a back wash) with soft falloff
+ vec3 c=vec3(.008,.01,.018)+vec3(.04,.05,.08)*max(r.y,0.);
+ c+=pal(.1+T*.02)*smoothstep(.8,.98,abs(r.x))*(.6+B*2.4)*step(-.3,r.y)*1.3;
+ c+=vec3(1.)*smoothstep(.9,.995,r.y)*3.;
+ c+=pal(.6+T*.02)*smoothstep(.85,.99,-r.z)*.4*(.5+M);
+ return c;
+}
+vec3 beamsT(vec2 uv){
+ vec3 c=vec3(0.);
+ for(int k=0;k<5;k++){
+  float fk=float(k), bx=(fk-2.)*.38+sin(TT*.3+fk)*.08;
+  float d=abs(uv.x-bx-(uv.y-.6)*sin(TT*.25+fk*1.7)*.6);
+  c+=pal(fk*.15+T*.03)*(glowL(d,.0015,.04)*.5+.01*exp(-d*12.))*(spec(fk/5.)+.08)*smoothstep(-.6,.6,uv.y);
+ }
+ return c;
+}
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ vec3 ro=vec3(0.,-.45,-3.5), ta=vec3(0.,-.15,0.);
+ vec3 fw=normalize(ta-ro), rt=normalize(cross(vec3(0.,1.,0.),fw)), up=cross(fw,rt);
+ vec3 rd=normalize(fw*1.45+rt*uv.x+up*uv.y);
+ vec3 col=vec3(.005,.006,.012)+pal(.6+T*.02)*.07*exp(-length(uv-vec2(0.,.3))*2.)*(1.+B);
+ col+=beamsT(uv)+pal(.6+T*.02)*.02*fbmQ(uv*3.+vec2(TT*.05,0.),3)*(.5+L);   // haze the beams light up
+ float t=0.; vec2 h=vec2(1.,0.);
+ for(int i=0;i<110;i++){ h=mapH(ro+rd*t); if(h.x<.0005||t>8.)break; t+=h.x*.8; }
+ if(t<8.){
+  vec3 p=ro+rd*t, n=nrmH(p), lp=headLocal(p);
+  float nv=max(dot(n,-rd),0.), fre=.04+.96*pow(1.-nv,5.);
+  if(h.y>.5){
+   float g=sq1(nv);
+   col=pal(T*.05)*(1.5+B*5.)*(.5+.8*g)+K*.8+vec3(1.)*pow(nv,40.)*2.;       // emissive eye with a hot core
+  } else{
+   // brushed metal with clear coat: GGX key, studio reflections, cavity occlusion and a contact shadow
+   vec3 r=reflect(rd,n), l=normalize(vec3(.5,.6,-.6)), hv=normalize(l-rd);
+   float nh=max(dot(n,hv),0.), a2=.06, D=a2/(PI*sq1(nh*nh*(a2-1.)+1.));
+   float ao=clamp(mapH(p+n*.08).x/.08,0.,1.)*.6+.4;
+   ao*=clamp(mapH(p+n*.25).x/.25,0.,1.)*.5+.5;
+   float dif=max(dot(n,l),0.);
+   vec3 metal=vec3(.75,.78,.84);
+   col=envT(r)*metal*(.35+.65*fre)*ao+metal*.12*dif*ao+vec3(1.)*D*dif*.08+pal(.6+T*.02)*.05*(1.+B)*ao;
+   col+=pal(.1+T*.02)*pow(1.-nv,3.)*.25*(.5+B)*ao;                          // coloured rim from the side strips
+   float sw=AAW*5./max(nv,.2);
+   float s1=abs(fract(lp.y*5.)-.5);
+   float seam=aa(.47,sw,s1)*step(-.3,lp.y)+(1.-aa(.008,AAW,abs(lp.x)))*step(.3,lp.y);
+   col*=1.-.5*aa(.44,sw,s1)*step(-.3,lp.y);                                  // the panel grooves are recessed
+   col+=seam*pal(.3+T*.03)*(.35+H*2.5+K)*1.2;
+  }
+ }
+ col+=pal(.5)*K*.04;
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Hologram Bust', energy:1, cat:'chars', maxMirror:1, src: SDFLIB + HEADSDF + `
+void mainC(){
  vec2 uv=UV;
  float row=floor(uv.y*60.); float gl=step(.9,hash(vec2(row,floor(T*20.))))*K;
  uv.x+=gl*.04*(hash(vec2(row,1.))-.5);
@@ -2489,9 +3776,44 @@ void main(){
  }
  col*=.85+.15*sin(FC().y*3.);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Cyber Eye', energy:1, cat:'chars', maxMirror:1, src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ float row=floor(uv.y*60.), gl=step(.9,hash(vec2(row,floor(T*20.))))*K;
+ uv.x+=gl*.04*(hash(vec2(row,1.))-.5);
+ vec3 ro=vec3(0.,-.1,-3.6), ta=vec3(0.,-.25,0.);
+ vec3 fw=normalize(ta-ro), rt=normalize(cross(vec3(0.,1.,0.),fw)), up=cross(fw,rt);
+ vec3 rd=normalize(fw*1.5+rt*uv.x+up*uv.y);
+ vec3 hc=pal(.5+P.x*.3);
+ vec3 col=vec3(.0,.01,.02);
+ vec2 gp=abs(fract(uv*vec2(12.,12.)+vec2(0.,T*.2))-.5);
+ col+=pal(.5)*.035*(1.-aa(.0,AAW*12.,.5-max(gp.x,gp.y)));
+ // the projector below: a cone of light rising into the bust, dust drifting in it
+ float cone=exp(-abs(uv.x)/(.05+max(-.2-uv.y,0.)*.0+.25*(uv.y+.9)))*smoothstep(.2,-.9,uv.y)*step(-.9,uv.y);
+ col+=hc*cone*.06*(.6+L)*(.7+.6*fbmQ(uv*vec2(8.,3.)-vec2(0.,TT*.3),3));
+ col+=hc*exp(-sq1((uv.y+.9)/.01))*exp(-abs(uv.x)*6.)*.6;
+ float t=0.; vec2 h=vec2(1.,0.); float vol=0.;
+ for(int i=0;i<100;i++){ h=mapH(ro+rd*t); if(h.x<.0007||t>8.)break; vol+=exp(-h.x*30.)*.012; t+=h.x*.8; }
+ col+=hc*vol*(.3+L);                                                         // light scattered round the surface
+ if(t<8.){
+  vec3 p=ro+rd*t, n=nrmH(p), lp=headLocal(p);
+  float fre=sq1(1.-max(dot(n,-rd),0.));
+  float bw=AAW*110./6.;
+  float band=pow(.5+.5*cos(lp.y*110.-T*4.),10.)*(1.-smoothstep(.15,.6,bw));
+  float sweep=exp(-abs(lp.y-(fract(T*.25)*3.-1.6))*14.);
+  // wire contours of the form, like a scanned mesh
+  float cont=1.-aa(.04,.03,abs(fract(lp.x*14.)-.5)*2.);
+  col+=hc*(fre*1.6+band*.5*(.5+M)+.05+cont*.08*(1.-fre))*(.6+L)+hc*sweep*(1.3+B*2.5);
+  if(h.y>.5) col+=pal(0.)*(1.3+B*3.5);
+ }
+ col*=.85+.15*sin(FC().y*3.);
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Cyber Eye', energy:1, cat:'chars', maxMirror:1, src:`
+void mainC(){
  vec2 uv=UV*(1.+.04*K);
  vec2 gz=vec2(sin(TT*.23),sin(TT*.17)*.5)*.06*(P.x+.3);
  float w=.62;
@@ -2525,7 +3847,55 @@ void main(){
  }
  col+=pal(.2+T*.03)*.004/(abs(lid)+.004)*(.4+B);
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV*(1.+.04*K);
+ vec2 gz=vec2(sin(TT*.23),sin(TT*.17)*.5)*.06*(P.x+.3);
+ float w=.62;
+ float cl=mod(BC,16.)>14.5 ? sin(clamp(BT*4.,0.,1.)*PI) : 0.;
+ float open=.3*(1.-cl);
+ float lid=abs(uv.y)-open*(1.-sq1(min(abs(uv.x)/w,1.)));
+ // the plating around the eye: brushed panels with bevelled seams lit from above
+ vec2 gq=uv*4.+.5, g=abs(fract(gq)-.5);
+ float brush=gn2(vec2(gq.x*40.,floor(gq.y)*7.))*.5+gn2(vec2(gq.x*3.,gq.y*90.))*.5;
+ vec3 col=vec3(.05,.055,.065)*(.8+.4*brush)+vec3(.035)*fbmQ(uv*9.,3);
+ float seam=aa(.47,AAW*4.,max(g.x,g.y));
+ col*=1.-.6*seam;
+ col+=vec3(.08)*aa(.44,AAW*4.,max(g.x,g.y))*(1.-seam)*step(0.,fract(gq.y)-.5);
+ col+=pal(.3+T*.02)*seam*(.15+H*1.4);
+ col*=.6+.4*smoothstep(1.2,.0,length(uv));
+ if(lid<.01){
+  vec2 e=uv-gz; float r=length(e), a=atan(e.y,e.x);
+  // a wet glass sphere: darker towards its edge, the iris under a lens that refracts it a little
+  vec3 sc=vec3(.08,.085,.1)*(1.-r*.9);
+  float ir=.29;
+  vec2 er=e*(1.-.15*r/ir); float rr=length(er);
+  if(r<ir+.01){
+   float s=spec(abs(fract(a/TAU+.5)*2.-1.)*.8);
+   float fib=fbmQ(vec2(abs(a)*14.,rr*8.-T*.5),4);
+   float fib2=gn2(vec2(a*60.,rr*30.));
+   vec3 ic=pal(rr*2.+T*.05+P.y)*(.25+fib*.6+fib2*.25)*(.5+s*1.6);
+   ic*=1.-.6*smoothstep(ir*.7,ir,rr);                                       // dark limbal ring
+   float pr=.07+.07*B;
+   ic=mix(vec3(0.),ic,aa(pr+.004,AAW,rr));
+   ic+=pal(.0)*glowL(abs(rr-pr-.006),.0015,.01)*(.5+K)*1.2;
+   sc=mix(sc,ic,1.-aa(ir,AAW,r));
+  }
+  float rg=abs(r-ir-.025)-.012;
+  float teeth=aa(.5,AAW*48./(TAU*r),fract(a/TAU*48.+TT*.1));
+  sc=mix(sc,vec3(.2,.21,.25)+pal(.5)*teeth*.4*(.3+M),1.-aa(0.,AAW,rg));
+  // reflections on the cornea: a window highlight and a faint copy of the room
+  sc+=vec3(1.)*exp(-sq1(length(e-vec2(-.1,.1))/.03))*1.6;
+  sc+=vec3(.6,.7,.8)*.08*smoothstep(.2,.4,r)*(1.-smoothstep(.4,.5,r))*step(0.,e.y);
+  sc*=smoothstep(0.,.08,-lid);
+  col=mix(col,sc,1.-aa(0.,AAW,lid));
+ }
+ col+=pal(.2+T*.03)*glowL(abs(lid),.002,.02)*(.4+B)*1.2;
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Robo DJ', energy:2, cat:'chars', maxMirror:0, src: SDFLIB + `
 vec3 gHip,gChest,gHead,gShL,gShR,gElL,gElR,gHaL,gHaR,gKnL,gKnR,gFtL,gFtR;
 vec2 mapD(vec3 p){
@@ -2548,7 +3918,7 @@ vec2 mapD(vec3 p){
  return r;
 }
 vec3 nrmD(vec3 p){vec2 e=vec2(.001,0.);return normalize(vec3(mapD(p+e.xyy).x-mapD(p-e.xyy).x,mapD(p+e.yxy).x-mapD(p-e.yxy).x,mapD(p+e.yyx).x-mapD(p-e.yyx).x));}
-void main(){
+void mainC(){
  vec2 uv=UV;
  float bp=BP, b=fract(bp);
  float dip=sin(b*PI);
@@ -2594,11 +3964,75 @@ void main(){
   }
  }
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ float bp=BP, b=fract(bp), dip=sin(b*PI), mode=floor(P.x*3.);
+ gHip=vec3(sin(bp*PI)*.05,-.05-.07*dip,0.);
+ gChest=gHip+vec3(sin(bp*PI)*.04,.5,0.);
+ gHead=gChest+vec3(0.,.36,-.02+.05*dip);
+ gShL=gChest+vec3(-.25,.08,0.); gShR=gChest+vec3(.25,.08,0.);
+ float upL,upR;
+ if(mode<.5){ upL=.5+.5*sin(bp*PI); upR=upL; }
+ else if(mode<1.5){ upL=.5+.5*sin(bp*PI); upR=1.-upL; }
+ else { upL=smoothstep(.2,.7,L)*(.85+.15*sin(bp*TAU)); upR=upL; }
+ float aL=mix(.25,2.8,upL), aR=mix(.25,2.8,upR);
+ gElL=gShL+.3*vec3(-sin(aL)*.55,-cos(aL),-.25*sin(aL));
+ gHaL=gElL+.28*vec3(-sin(aL+.4)*.4,-cos(aL+.4),-.3);
+ gElR=gShR+.3*vec3(sin(aR)*.55,-cos(aR),-.25*sin(aR));
+ gHaR=gElR+.28*vec3(sin(aR+.4)*.4,-cos(aR+.4),-.3);
+ gKnL=gHip+vec3(-.12,-.45,-.1-.12*dip); gKnR=gHip+vec3(.12,-.45,-.1-.12*dip);
+ gFtL=vec3(-.15,-.97,0.); gFtR=vec3(.15,-.97,0.);
+ float ca=sin(TT*.1)*.5;
+ vec3 ro=vec3(sin(ca)*3.9,-.35,-cos(ca)*3.9), ta=vec3(0.,.15,0.);
+ vec3 fw=normalize(ta-ro), rt=normalize(cross(vec3(0.,1.,0.),fw)), up=cross(fw,rt);
+ vec3 rd=normalize(fw*1.45+rt*uv.x+up*uv.y);
+ vec3 bgc=vec3(.006,.006,.014)+stageBeams(uv)*.8+pal(.6+T*.03)*.025*fbmQ(uv*2.5+vec2(TT*.04,0.),3)*(.5+L);
+ vec3 col=bgc;
+ float tf=rd.y<0.?(-1.-ro.y)/rd.y:1e9;
+ float t=0.; vec2 h=vec2(1.,0.);
+ for(int i=0;i<110;i++){ h=mapD(ro+rd*t); if(h.x<.0006||t>8.)break; t+=h.x*.9; }
+ vec3 kl=normalize(vec3(.4,.7,-.6));
+ if(tf<t && tf<1e8){
+  // glossy stage floor: the LED grid, the robot's contact shadow and a blurred reflection of the beams
+  vec3 fp=ro+rd*tf;
+  vec2 gg=abs(fract(fp.xz*2.)-.5); float fpx=AAW*tf*2.5;
+  float grid=1.-aa(.0,fpx+.01,.5-max(gg.x,gg.y));
+  col=vec3(.01)+pal(.5+T*.03)*grid*.3*exp(-length(fp.xz)*.4)*(.4+B);
+  col+=pal(.1)*exp(-length(fp.xz)*2.5)*.18*(1.+K);
+  float cs=1.; float st=.02;
+  for(int i=0;i<12;i++){ float d=mapD(fp+vec3(0.,1.,0.)*st).x; cs=min(cs,6.*d/st); st+=clamp(d,.03,.3); if(st>2.) break; }
+  col*=.35+.65*clamp(cs,0.,1.);
+  float fres=.04+.96*pow(1.-max(-rd.y,0.),5.);
+  col+=stageBeams(uv*vec2(1.,-1.))*.3*fres*2.+pal(T*.05)*.08*exp(-length(fp.xz-gHead.xz)*3.)*(1.+B);
+ } else if(t<8.){
+  vec3 p=ro+rd*t, n=nrmD(p);
+  float nv=max(dot(n,-rd),0.), fre=.04+.96*pow(1.-nv,5.);
+  float ao=clamp(mapD(p+n*.06).x/.06,0.,1.)*.5+.5;
+  float sh=1., st=.02;
+  for(int i=0;i<14;i++){ if(FQ<.5) break; float d=mapD(p+kl*st).x; sh=min(sh,8.*d/st); st+=clamp(d,.02,.2); if(sh<.02||st>2.) break; }
+  sh=clamp(sh,0.,1.);
+  if(h.y>1.5){
+   col=pal(.5+T*.03)*(.18+.4*fre)*ao+vec3(.05)*ao+vec3(1.)*pow(max(dot(reflect(rd,n),kl),0.),20.)*.3*sh;   // rubber headphones
+  } else if(h.y>.5){
+   col=pal(T*.05)*(1.5+B*3.5)+K*.6;
+  } else{
+   vec3 r=reflect(rd,n), hv=normalize(kl-rd);
+   float nh=max(dot(n,hv),0.), a2=.05, D=a2/(PI*sq1(nh*nh*(a2-1.)+1.));
+   float dif=max(dot(n,kl),0.)*sh;
+   col=env(r)*(.35+.65*fre)*ao*1.2+vec3(.16,.17,.2)*dif*ao+vec3(1.)*D*dif*.07+vec3(.015)*ao;
+   col+=pal(.3+T*.03)*pow(1.-nv,3.)*(.35+M)*ao;
+  }
+ }
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Festival Crowd', energy:2, cat:'chars', maxMirror:1, src:`
 float sdSeg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
 float beam2(vec2 p,vec2 o,float ang){vec2 dir=vec2(cos(ang),sin(ang));vec2 d=p-o;float pe=abs(d.x*dir.y-d.y*dir.x);return (.0012/(pe+.0012)+.015*exp(-pe*30.))*step(0.,dot(d,dir));}
-void main(){
+void mainC(){
  vec2 uv=UV;
  vec3 col=vec3(.008,.008,.018);
  vec2 sp=(uv-vec2(0.,.14))*60.+vec2(33.,13.2);
@@ -2643,10 +4077,64 @@ void main(){
   col=mix(col,sil,m)+vec3(.9,.95,1.)*glow;
  }
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+float beamC(vec2 p,vec2 o,float ang){vec2 dir=vec2(cos(ang),sin(ang)), d=p-o; float al=dot(d,dir), pe=abs(d.x*dir.y-d.y*dir.x);
+ return (glowL(pe,.001,0.)*.9+.02*exp(-pe*30.)+.006*exp(-pe*8.))*smoothstep(0.,.02,al);}
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ vec3 col=vec3(.008,.008,.018);
+ float haze=fbmQ(uv*vec2(2.,3.)+vec2(TT*.05,0.),4);
+ vec2 sp=(uv-vec2(0.,.14))*60.+vec2(33.,13.2);
+ vec3 screen=vec3(0.);
+ if(sp.x>-1.&&sp.x<67.&&sp.y>-1.&&sp.y<27.4){
+  vec2 g=floor(sp), f=fract(sp);
+  float s=spec(abs(g.x-32.5)/33.), on=step(g.y/26.,s*1.1);
+  float w=AAW*60.;
+  float led=aa(.2,w,f.x)*(1.-aa(.95,w,f.x))*aa(.2,w,f.y)*(1.-aa(.95,w,f.y));
+  float inside=step(0.,sp.x)*step(sp.x,66.)*step(0.,sp.y)*step(sp.y,26.4);
+  screen=(vec3(.02)+pal(g.x*.012+T*.05)*on*led*(.8+K)*1.4)*inside;
+  col=mix(col,screen,inside);
+ }
+ // the LED wall spills light into the haze around it
+ vec2 sq=abs(uv-vec2(0.,.14))-vec2(.55,.22); float sd=length(max(sq,0.));
+ col+=pal(T*.05+.2)*.05*exp(-sd*8.)*(.5+haze)*(.6+L);
+ for(int i=0;i<6;i++){
+  float fi=float(i), side=mod(fi,2.)*2.-1.;
+  float ang=-1.5708+side*(.3+.45*sin(TT*.5+fi))*(.5+M), on=.2+spec(fi/6.*.8)*1.3;
+  col+=pal(fi/6.+T*.03)*beamC(uv,vec2(side*(.62+fi*.03),.47),ang)*on*(.6+.8*haze);
+ }
+ col+=pal(.1)*exp(-(uv.y+.15)*8.)*.1*(1.+B);
+ for(int k=0;k<3;k++){
+  float fk=float(k), sc=1.+fk*.7, base=-.2-fk*.11, n=12./sc;
+  float c0=floor(uv.x*n+fk*.37);
+  float d=1e3, glow=0.;
+  for(int j=-1;j<=1;j++){
+   float cx=c0+float(j), h=hash(vec2(cx,fk+1.));
+   float px=(cx+.5+(h-.5)*.4-fk*.37)/n;
+   float bob=abs(sin((BP+h*.35)*PI))*.022*sc*(.3+B);
+   d=min(d,length(uv-vec2(px,base+.085*sc+bob))-.033*sc);
+   d=min(d,sdSeg(uv,vec2(px,base-.2*sc),vec2(px,base+.02*sc+bob))-.05*sc);
+   if(h>.62-L*.45){
+    float sd2=h>.81?-1.:1.;
+    vec2 sh=vec2(px+.035*sc*sd2,base+.035*sc+bob);
+    vec2 hand=sh+vec2(sin(BP*PI*.5+h*6.)*.035*sc+.02*sc*sd2,.13*sc+.025*sc*sin(BP*PI));
+    d=min(d,sdSeg(uv,sh,hand)-.011*sc);
+    if(h>.93){ float dh=dot(uv-hand,uv-hand); glow+=.0004*sc/(dh+.0002*sc)+exp(-dh/(.00002*sc*sc))*1.5; }
+   }
+  }
+  // silhouettes: the rows further back are lifted by haze, each head and shoulder rimmed by the stage light
+  float m=1.-aa(0.,AAW,d);
+  vec3 sil=vec3(.006)+col*.06*(2.-fk)*.5+pal(.1+T*.03)*.35*exp(d/(.006*sc))*(.4+B);
+  col=mix(col,sil,m)+vec3(.9,.95,1.)*glow;
+ }
+ gl_FragColor=vec4(col,1.);
+}
+`},
 /* ---------- Club VJ loops (classic neon loop style) ---------- */
 {name:'Neon Shapes Tunnel', energy:2, cat:'loops', src: LOOPLIB + `
-void main(){
+void mainC(){
  vec2 uv=UV; vec3 col=vec3(0.);
  float n=P.y<.33?3.:(P.y<.66?4.:6.);
  for(int i=0;i<14;i++){
@@ -2662,9 +4150,28 @@ void main(){
  col+=pal(T*.1)*K*.1;
  col=1.-exp(-col*.8);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Neon Corridor', energy:2, cat:'loops', src: LOOPLIB + `
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; vec3 col=vec3(0.);
+ float n=P.y<.33?3.:(P.y<.66?4.:6.);
+ for(int i=0;i<14;i++){
+  float fi=float(i), z=fract(fi/14.+TT*.12), sc=z*z*3.;
+  vec2 q=uv*rot(fi*.3*P.x+TT*.15*(P.z-.5));
+  float d=abs(sdPoly(q,n)-sc*.5);
+  float fade=smoothstep(0.,.15,z)*(1.-smoothstep(.85,1.,z)), s=spec(fract(fi/14.));
+  // emissive tubes: a white-hot core that thickens as the shape nears the camera, coloured falloff around it
+  float tw=.0015+.004*z*z*(1.+B);
+  vec3 pc=pal(fi/14.+T*.05);
+  col+=(pc*glowL(d,tw,.05)*1.2+mix(pc,vec3(1.),.6)*(1.-aa(tw*.5,AAW,d))*.8)*fade*(.4+s*1.5)*(.6+.8*B);
+ }
+ col+=pal(T*.1)*(K*.1+.015)*exp(-length(uv)*2.);
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Neon Corridor', energy:2, cat:'loops', src: LOOPLIB + `
+void mainC(){
  vec2 uv=UV; vec3 col=vec3(0.);
  vec2 q=abs(uv);
  float box=max(q.x/1.6,q.y);
@@ -2685,10 +4192,37 @@ void main(){
  }
  col=1.-exp(-col);
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; vec3 col=vec3(0.);
+ vec2 q=abs(uv); float box=max(q.x/1.6,q.y);
+ for(int i=0;i<12;i++){
+  float fi=float(i), z=fract(fi/12.+TT*.15), depth=mix(8.,.35,z);
+  float d=abs(box-.45/depth), fade=smoothstep(0.,.2,z)*(1.-smoothstep(.9,1.,z));
+  float tw=.0012+.006/depth;
+  vec3 pc=pal(fi*.08+T*.03);
+  col+=(pc*glowL(d,tw,.04)+mix(pc,vec3(1.),.5)*(1.-aa(tw*.5,AAW,d))*.6)*fade*(.3+spec(fi/12.)*1.4)*.8;
+  // each frame's light pools on the glossy floor below it
+  if(uv.y<0.) col+=pc*fade*.04*exp(-abs(box-.45/depth)*25.)*smoothstep(.0,.3,q.y-q.x/1.6+.2)*(.3+spec(fi/12.));
+ }
+ col+=pal(.5+T*.02)*glowL(abs(q.x/1.6-q.y),.001,.02)*.5;
+ if(q.y>q.x/1.6){
+  float w=.45/q.y, zz=fract(w*.5-TT*.6);
+  float sw=AAW/q.y*1.2;
+  float stripe=1.-aa(.4,sw+.02,abs(fract(uv.x/q.y*1.2)-.5));
+  float fl=step(uv.y,0.);
+  col+=pal(.2+T*.03)*stripe*.15*exp(-w*.15)*(.3+B)*(1.+fl)+pal(.7)*(1.-smoothstep(0.,.05,zz))*.2*exp(-w*.2)*(.5+K);
+  col+=fl*pal(.6+T*.02)*.02*exp(-w*.1)*(.6+.4*gn2(vec2(uv.x/q.y*8.,w*2.)));    // floor sheen
+ }
+ col=mix(col,pal(.6+T*.02)*.03,smoothstep(.06,.0,box)*.8);                     // haze at the far end
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Wire Cubes', energy:1, cat:'loops', src: LOOPLIB + `
 vec2 proj(vec3 v){ return v.xy/(v.z+4.)*2.4; }
-void main(){
+void mainC(){
  vec2 uv=UV; vec3 col=vec3(0.);
  for(int c=0;c<3;c++){
   float fc=float(c);
@@ -2710,9 +4244,39 @@ void main(){
  col+=pal(.5)*K*.06;
  col=1.-exp(-col);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Light Streaks', energy:2, cat:'loops', src: LOOPLIB + `
+}
+// film look
+vec2 projF(vec3 v){ return v.xy/(v.z+4.)*2.4; }
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; vec3 col=vec3(0.);
+ for(int c=0;c<3;c++){
+  float fc=float(c), s=(.32+fc*.24)*(1.+.15*B*(1.-fc*.3));
+  mat2 r1=rot(TT*(.3+fc*.15)*(mod(fc,2.)*2.-1.)+P.x*3.), r2=rot(TT*(.2+fc*.1)+fc);
+  float d=1e3, dz=0., cn=1e3;
+  for(int ax=0;ax<3;ax++) for(int k=0;k<4;k++){
+   float fk=float(k), u=mod(fk,2.)*2.-1., v=floor(fk/2.)*2.-1.;
+   vec3 a,b;
+   if(ax==0){a=vec3(-1.,u,v);b=vec3(1.,u,v);} else if(ax==1){a=vec3(u,-1.,v);b=vec3(u,1.,v);} else{a=vec3(u,v,-1.);b=vec3(u,v,1.);}
+   a*=s; b*=s; a.xz*=r1; b.xz*=r1; a.yz*=r2; b.yz*=r2;
+   vec2 pa=projF(a), pb=projF(b), e=uv-pa, ab=pb-pa; float h=clamp(dot(e,ab)/dot(ab,ab),0.,1.);
+   float dd=length(e-ab*h);
+   if(dd<d){ d=dd; dz=mix(a.z,b.z,h); }
+   cn=min(cn,min(length(uv-pa),length(uv-pb)));
+  }
+  // edges nearer the camera are thicker and brighter, far ones dimmer: the cube reads in depth; corners glint
+  float near=clamp(.5-dz*.6,0.,1.);
+  vec3 pc=pal(fc*.3+T*.04);
+  float tw=.001+.0025*near;
+  col+=(pc*glowL(d,tw,.03)*.8+mix(pc,vec3(1.),.5)*(1.-aa(tw*.5,AAW,d))*.6)*(.5+spec(fc/3.)*1.5)*(.45+.8*near);
+  col+=mix(pc,vec3(1.),.6)*exp(-cn*cn/(tw*tw*20.))*.8*(.5+spec(fc/3.));
+ }
+ col+=pal(.5)*K*.06*exp(-length(uv));
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Light Streaks', energy:2, cat:'loops', src: LOOPLIB + `
+void mainC(){
  vec2 uv=UV;
  float y=uv.y*(30.+P.x*30.); float id=floor(y); float fy=fract(y)-.5;
  float h=hash(vec2(id,3.));
@@ -2729,9 +4293,36 @@ void main(){
  vec3 col=pal(h+T*.03)*streak*thick*(.3+s*1.8)+pal(h)*thick*.015;
  col+=pal(.5)*K*.05;
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Beat Rings', energy:2, cat:'loops', src: LOOPLIB + `
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ float rows=30.+P.x*30.;
+ vec3 col=vec3(0.);
+ for(int k=-1;k<=1;k++){
+  float y=uv.y*rows, id=floor(y)+float(k), fy=y-id-.5;
+  float h=hash(vec2(id,3.));
+  float sp=(.5+h*1.5)*(1.+B*.8)*(P.y>.5?1.:-1.);
+  float x=uv.x*.6+TT*sp*.6+h*10.;
+  float cell=floor(x), fx=fract(x), h2=hash(vec2(id,cell));
+  float len=.25+.6*h2, on=step(.35,h2);
+  float t=P.y>.5?fx/len:(1.-fx)/len;
+  float streak=sq1(clamp(1.-t,0.,1.))*step(t,1.)*on;
+  float head=exp(-sq1(t*len*12.))*on;                                     // the bright head of each light
+  float th=.06+.1*streak, w=AAW*rows;
+  float core=exp(-fy*fy/(th*th+w*w)), halo=exp(-abs(fy)*4.)*.15;
+  float s=spec(h);
+  vec3 pc=pal(h+T*.03);
+  col+=pc*(streak*(core+halo)*(.3+s*1.8)+head*core*(1.+s*2.))+pc*core*.012;
+  col+=vec3(1.)*head*core*core*.6*(.3+s);
+ }
+ col+=pal(.5)*K*.05;
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Beat Rings', energy:2, cat:'loops', src: LOOPLIB + `
+void mainC(){
  vec2 uv=UV; float r=length(uv);
  vec3 col=vec3(0.);
  float dd=P.y>.5?sdPoly(uv*rot(TT*.1),3.+floor(P.z*4.)):r;
@@ -2744,9 +4335,27 @@ void main(){
  col+=pal(T*.1)*.02/(r+.05)*(.3+K);
  col=1.-exp(-col);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Glitch Blocks', energy:2, cat:'loops', src: LOOPLIB + `
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; float r=length(uv);
+ vec3 col=vec3(0.);
+ float dd=P.y>.5?sdPoly(uv*rot(TT*.1),3.+floor(P.z*4.)):r;
+ for(int k=0;k<7;k++){
+  float fk=float(k), age=fract(BP)+fk, d=abs(dd-age*.2);
+  // each ring is a shock front: a crisp leading edge and a soft trailing wake behind it
+  float tw=.002+.004*exp(-age*1.5)*(1.+B);
+  float wake=exp(-max(age*.2-dd,0.)*25.)*step(dd,age*.2)*.15;
+  vec3 pc=pal(floor(BP-fk)*.13+T*.02);
+  col+=(pc*glowL(d,tw,.03)*1.3+pc*wake+mix(pc,vec3(1.),.5)*(1.-aa(tw*.5,AAW,d))*.6)*exp(-age*.45)*(1.+B*step(fk,.5));
+ }
+ col+=pal(T*.1)*.02/(r+.05)*(.3+K);
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Glitch Blocks', energy:2, cat:'loops', src: LOOPLIB + `
+void mainC(){
  vec2 f=FC(); vec2 uv=f/R;
  float tk=floor(T*8.)+BC*3.;
  vec3 col=vec3(.01);
@@ -2763,7 +4372,37 @@ void main(){
  col+=pal(uv.y+T*.05)*(1.-smoothstep(0.,.004,abs(uv.x-.5)-bars*.45))*.2;
  col*=.85+.15*sin(f.y*2.);
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 f=FC(); vec2 uv=f/R;
+ float tk=floor(T*8.)+BC*3.;
+ vec3 col=vec3(.01);
+ for(int k=0;k<3;k++){
+  float fk=float(k);
+  vec2 g=vec2(4.,3.)*pow(2.,fk), id=floor(uv*g), fp=fract(uv*g);
+  float h=hash(id+tk*.37+fk*11.);
+  if(h>.84-K*.25-L*.1){
+   float s=spec(hash(id+fk));
+   // each block is a lit panel: pixel-row texture, a bright top edge, a dark lower lip
+   vec3 bc=pal(h*2.+T*.03)*(.35+s*1.4);
+   bc*=.85+.15*sin(f.y*1.5);
+   float ex=g.y/R.y*2.*ZM;
+   bc+=bc*.5*(1.-aa(.03,ex,1.-fp.y))-bc*.4*(1.-aa(.04,ex,fp.y));
+   col=mix(col,bc,.88);
+  }
+ }
+ float row=floor(uv.y*90.), rs=hash(vec2(row,tk));
+ col+=pal(rs)*step(.97,rs)*.8*(.6+.4*hash(vec2(floor(uv.x*40.),rs)));
+ // RGB split along the glitch rows
+ col.r+=step(.985,rs)*.3;
+ float bars=spec(abs(uv.y*2.-1.));
+ col+=pal(uv.y+T*.05)*(1.-aa(.0,AAW*.5,abs(uv.x-.5)-bars*.45))*.22;
+ col*=.85+.15*sin(f.y*2.);
+ gl_FragColor=vec4(col,1.);
+}
+`},
 {name:'Chrome Blobs', energy:1, cat:'loops', src: LOOPLIB + `
 float field(vec2 p){
  float v=0.;
@@ -2774,7 +4413,7 @@ float field(vec2 p){
  }
  return v;
 }
-void main(){
+void mainC(){
  vec2 uv=UV;
  float v=field(uv); float e=.003;
  vec2 g=vec2(field(uv+vec2(e,0.))-field(uv-vec2(e,0.)),field(uv+vec2(0.,e))-field(uv-vec2(0.,e)))/(2.*e);
@@ -2787,9 +4426,37 @@ void main(){
  vec3 bg=vec3(.01,.01,.02)+pal(.6+T*.02)*.08*exp(-length(uv)*2.)*(1.+B);
  vec3 col=mix(bg,ch,m)+pal(.3)*.03*smoothstep(.5,1.,v)*(1.-m);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Wire Terrain', energy:1, cat:'loops', maxMirror:1, src: LOOPLIB + `
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ float v=min(field(uv),1e3), e=.002;
+ vec2 g=vec2(min(field(uv+vec2(e,0.)),1e3)-min(field(uv-vec2(e,0.)),1e3),min(field(uv+vec2(0.,e)),1e3)-min(field(uv-vec2(0.,e)),1e3))/(2.*e);
+ g/=max(1.,length(g)/2e3);   // finite at the very centre of a blob
+ // anti-aliased edge from the field's gradient, so the outline is one pixel soft at any size
+ float gw=length(g)*AAW+1e-4;
+ float m=smoothstep(1.-gw,1.+gw,v);
+ vec3 n=normalize(vec3(-g*.035/(1.+v*.5),1.));
+ vec3 rd=vec3(0.,0.,-1.), r=reflect(rd,n);
+ // chrome: a studio of softboxes in the palette's colours, a horizon line, Fresnel brightening at the rim
+ vec3 ch=mix(vec3(.03,.03,.04),vec3(.85),smoothstep(-.15,.45,r.y));
+ ch=mix(ch,vec3(.03),smoothstep(.0,-.05,r.y)*smoothstep(-.6,-.05,r.y));
+ ch=mix(ch,pal(r.x*.5+T*.05)*1.1,.4);   // the palette tints the chrome as before
+ ch+=pal(r.x*.5+T*.05)*.3*smoothstep(.2,.6,abs(r.x))+vec3(1.)*pow(max(r.y,0.),20.)*3.;
+ ch+=pal(.6+T*.02)*smoothstep(.7,.95,-r.x)*.8*(.5+B);
+ float nv=max(n.z,0.), fr=.6+.4*pow(1.-nv,4.);
+ ch*=fr*(.85+.3*K);
+ ch*=.6+.4*smoothstep(1.,1.6,v);                                              // thin necks between blobs darken
+ vec3 bg=vec3(.01,.01,.02)+pal(.6+T*.02)*.08*exp(-length(uv)*2.)*(1.+B);
+ // a soft contact glow and their reflection on the black floor below
+ bg+=pal(.3)*.04*smoothstep(.4,1.,v)*(1.-m);
+ vec3 col=mix(bg,ch,m);
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Wire Terrain', energy:1, cat:'loops', maxMirror:1, src: LOOPLIB + `
+void mainC(){
  vec2 uv=UV; vec3 col=vec3(0.);
  float hz=.14;
  col+=pal(.7+T*.02)*.12*exp(-abs(uv.y-hz)*6.)*(.5+B);
@@ -2806,9 +4473,32 @@ void main(){
  }
  col=1.-exp(-col);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Hypnotic Squares', energy:1, cat:'loops', src: LOOPLIB + `
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; vec3 col=vec3(0.);
+ float hz=.14;
+ col+=pal(.7+T*.02)*.12*exp(-abs(uv.y-hz)*6.)*(.5+B)+pal(.75+T*.02)*.03*exp(-max(uv.y-hz,0.)*3.);
+ float shift=fract(TT*.5), occ=-1.;
+ // front to back so nearer ridges hide the lines behind them, as a solid landscape would
+ for(int i=0;i<34;i++){
+  float fi=float(i), z=.6+(fi-shift)*.3, lid=fi+floor(TT*.5), wx=uv.x*z;
+  float h=spec(clamp(abs(wx)*.12,0.,1.))*.55+.35*noise(vec2(wx*1.3,lid*.7))*smoothstep(.2,1.2,abs(wx));
+  float yl=hz-.5/z+h*.5/z;
+  float vis=aa(occ,AAW,uv.y);
+  float d=abs(uv.y-yl);
+  float fade=exp(-z*.18)*smoothstep(0.,1.,fi-shift+.5);
+  vec3 pc=pal(fi*.025+T*.03);
+  col+=(pc*glowL(d,.0008+.0015/z,.02)*.7)*fade*(.6+B)*vis;
+  col+=pc*.015*fade*vis*step(uv.y,yl)*exp(-(yl-uv.y)*z*8.);   // faint glow on the slopes below each ridge
+  occ=max(occ,yl);
+ }
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Hypnotic Squares', energy:1, cat:'loops', src: LOOPLIB + `
+void mainC(){
  vec2 uv=UV; vec3 col=vec3(0.);
  float n=P.z<.5?4.:3.;
  for(int i=0;i<18;i++){
@@ -2820,10 +4510,25 @@ void main(){
  }
  col=1.-exp(-col);
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; vec3 col=vec3(0.);
+ float n=P.z<.5?4.:3.;
+ for(int i=0;i<18;i++){
+  float fi=float(i), sc=pow(.85,fi)*1.1*(1.+.05*B);
+  vec2 q=uv*rot(fi*(.08+.1*P.x)*sin(TT*.3)+TT*.1);
+  float d=abs(sdPoly(q,n)-sc*.5);
+  vec3 pc=pal(fi*.06+T*.05);
+  col+=(pc*glowL(d,.0011,.025)*.8+mix(pc,vec3(1.),.5)*(1.-aa(.0006,AAW,d))*.4)*(.4+spec(fi/18.)*1.4);
+ }
+ gl_FragColor=vec4(col,1.);
+}
+`},
 /* ---------- Reference looks (from user's screenshots) ---------- */
 {name:'Mirror Spikes', energy:2, cat:'loops', pal:'Hot Pink', src: LOOPLIB + `
-void main(){
+void mainC(){
  vec2 uv=UV; vec2 a=abs(uv);
  vec3 col=vec3(0.,.012,.008)*(.5+fbm(uv*3.+TT*.05));
  for(int j=0;j<3;j++){
@@ -2847,9 +4552,36 @@ void main(){
  }
  col+=pal(.1)*K*.05;
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Glitter Tunnel', energy:1, cat:'loops', pal:'Hot Pink', src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; vec2 a=abs(uv);
+ vec3 col=vec3(0.,.012,.008)*(.5+fbmQ(uv*3.+TT*.05,4));
+ for(int j=0;j<3;j++){
+  float fl=float(j);
+  vec2 q=a*(1.+fl*.14)+vec2(0.,fl*.015);
+  float N=26.+P.y*14., slant=.2+P.x*.4, u=q.x+q.y*slant, xs=floor(u*N)/N;
+  float env=exp(-xs*xs*1.1)*(.65+.35*cos(xs*9.-TT*.6)), s=spec(fract(xs*.6));
+  float h=(.05+.52*s*env)*(1.+.35*B);
+  float w=AAW*N*1.3;
+  float line=1.-aa(.19,.09+w,abs(fract(u*N)-.5));
+  float on=line*(1.-aa(h-.004,AAW,q.y));
+  float tip=exp(-sq1((q.y-h)/.006))*line;                                 // a hot tip on each spike
+  vec3 pc=pal(.1+fl*.04);
+  col+=(pc*on*(.6+.6*q.y/max(h,.01))+mix(pc,vec3(1.),.5)*tip*.8)*(fl<.5?1.:.38-fl*.08);
+ }
+ for(int k=0;k<3;k++){
+  float fk=float(k);
+  float d=sdPoly(a-vec2(fk*.36,0.),6.)-.055*(1.+B*.8)*(1.-fk*.15);
+  col+=pal(.12)*(1.-aa(0.,AAW,d))*(.45+.4*smoothstep(-.05,0.,d))+pal(.12)*glowL(abs(d),.0015,.02)*.6;
+ }
+ col+=pal(.1)*K*.05;
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Glitter Tunnel', energy:1, cat:'loops', pal:'Hot Pink', src:`
+void mainC(){
  vec2 uv=UV*(1.-.05*K);
  float r=length(uv)+1e-3, a=atan(uv.y,uv.x)/TAU+.5;
  float z=.35/r+TT*.7;
@@ -2870,9 +4602,38 @@ void main(){
  col+=vec3(1.,.92,.96)*exp(-r*9.)*(.9+B*1.5);
  col=mix(col,pal(.05)*1.1+.25,exp(-r*5.)*.45);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Tech Portal', energy:2, cat:'loops', pal:'Cyber Blue', src: LOOPLIB + `
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV*(1.-.05*K);
+ float r=length(uv)+1e-3, a=atan(uv.y,uv.x)/TAU+.5;
+ float z=.35/r+TT*.7, N=28.;
+ vec2 pc=vec2(a*N,z*2.), pid=floor(pc), pf=fract(pc);
+ float h=hash(pid);
+ float fw=max(AAW*N/(TAU*r),AAW*.7/(r*r));
+ float sm=min(min(pf.x,1.-pf.x),min(pf.y,1.-pf.y));
+ float seam=smoothstep(.0,.06+fw,sm);
+ // sequined panels: each tilts a little, so it catches the light at the end of the tunnel differently
+ float tilt=hash(pid+7.);
+ vec3 base=pal(.05+h*.12)*(.55+.45*h)*(.55+.45*seam)*(.7+.6*pow(tilt,3.)*(.5+L));
+ float win=step(.8,hash(pid+3.))*aa(.2,fw,pf.x)*(1.-aa(.6,fw,pf.x))*aa(.3,fw,pf.y)*(1.-aa(.7,fw,pf.y));
+ base*=1.-win*.8;
+ vec2 sc=vec2(a*N*5.,z*10.), sid=floor(sc), sf=fract(sc)-.5;
+ float sh=hash(sid+floor(P.x*9.)), tw=.5+.5*sin(T*6.+sh*40.);
+ float sp=step(.55,sh)*exp(-dot(sf,sf)/(.025+fw*fw*25.))*(.4+tw)*(.6+spec(sh)*1.5+H);
+ sp*=smoothstep(.6,.2,fw*5.);
+ vec3 col=base*(.55+.45*L)+vec3(1.,.88,.96)*sp*1.6;
+ // star-shaped glints on the brightest sparkles
+ vec2 so=sf; float star=exp(-abs(so.x)*60.)*exp(-abs(so.y)*6.)+exp(-abs(so.y)*60.)*exp(-abs(so.x)*6.);
+ col+=vec3(1.,.9,.96)*star*step(.9,sh)*tw*.5*smoothstep(.6,.2,fw*5.);
+ col+=vec3(1.,.92,.96)*exp(-r*9.)*(1.1+B*1.8);
+ col=mix(col,pal(.05)*1.1+.25,exp(-r*5.)*.45);
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Tech Portal', energy:2, cat:'loops', pal:'Cyber Blue', src: LOOPLIB + `
+void mainC(){
  vec2 uv=UV*(1.-.04*K); uv*=rot(TT*.04);
  float d8=sdPoly(uv,8.)+1e-3;
  float r=length(uv);
@@ -2899,9 +4660,39 @@ void main(){
  col+=mix(vec3(1.,.2,.6),pal(.6),.25)*laser*(.6+K);
  col*=smoothstep(.0,.22,d8)*.85+.15;
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Shard Kaleido', energy:2, cat:'loops', pal:'Ruby', src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV*(1.-.04*K); uv*=rot(TT*.04);
+ float d8=sdPoly(uv,8.)+1e-3, r=length(uv), a=atan(uv.y,uv.x)/TAU+.5;
+ float z=.28/d8+TT*.5, band=floor(z*1.5), bz=fract(z*1.5), s=fract(a*8.);
+ float fz=AAW*.28*1.5/(d8*d8), fa=AAW*8./(TAU*r);
+ float typ=floor(hash(vec2(band,floor(P.x*7.)))*3.);
+ vec3 col=(pal(.1)*.45+vec3(0.,.08,.3))*(.25+.4*bz)*(.6+L*.5);
+ col*=.85+.3*gn2(vec2(s*30.,bz*12.+band*3.));                                 // panel texture
+ if(typ<.5){
+  vec2 g=vec2(s*7.,bz*3.), gi=floor(g), gf=fract(g);
+  float lit=step(.35,hash(gi+band))*aa(.15,fa*7.,gf.x)*aa(.25,fz*3.,gf.y)*(1.-aa(.85,fz*3.,gf.y));
+  col+=vec3(.3,.9,1.)*lit*(.35+spec(hash(gi))*1.5);
+ } else if(typ<1.5){
+  float c=abs(bz-.35-abs(s-.5)*.5);
+  col+=vec3(.4,.85,1.)*(1.-aa(.03,.015+fz,c))*(.7+B)+vec3(.4,.85,1.)*.1*exp(-c*20.);
+ } else {
+  col+=vec3(.2,.5,1.)*(1.-aa(.03,.03+fz,min(bz,1.-bz)))*.8;
+ }
+ col+=vec3(.3,.6,1.)*(1.-aa(.017,.017+fz,min(bz,1.-bz)))*.5;
+ float la=a*24., lid=floor(la), lf=abs(fract(la)-.5);
+ float on=step(.6,hash(vec2(lid,floor(TT*.5+BC*.25))));
+ float laser=(1.-aa(.02,.02+AAW*24./(TAU*r),lf))*on*smoothstep(.18,.5,r)*(.4+spec(hash(vec2(lid,1.))));
+ col+=mix(vec3(1.,.2,.6),pal(.6),.25)*laser*(.8+K);
+ col*=smoothstep(.0,.22,d8)*.85+.15;
+ col+=vec3(.3,.6,1.)*.06*exp(-d8*12.)*(.5+B);                                // the core's light at the end
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Shard Kaleido', energy:2, cat:'loops', pal:'Ruby', src:`
+void mainC(){
  vec2 uv=UV;
  float r=length(uv)+1e-4, a=atan(uv.y,uv.x);
  float sl=TAU/8.; float am=mod(a+TT*.05*(P.z-.5),sl); am=abs(am-sl*.5);
@@ -2919,10 +4710,34 @@ void main(){
  col+=pal(.05)*.1*exp(-r*1.5)*(1.+B);
  col+=vec3(.6,.5,1.)*.006/(r+.01)*(.4+K);
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ float r=length(uv)+1e-4, a=atan(uv.y,uv.x);
+ float sl=TAU/8., am=mod(a+TT*.05*(P.z-.5),sl); am=abs(am-sl*.5);
+ float u=am/(sl*.5), v=(log(r)-TT*.35)*2.2;
+ vec2 g=vec2(u*3.,v), id=floor(g), f=fract(g)-.5;
+ float h=hash(id+floor(P.x*5.)), s=spec(h*.9);
+ float sd=P.y>.5 ? abs(f.x)*1.3+abs(f.y)*.9-(.22+.12*s) : max(abs(f.x)*1.1,abs(f.y)*1.6)-(.2+.1*s);
+ float w=AAW*2.2/r;
+ vec3 c=h>.86?vec3(.3,.45,1.):pal(h*.15);
+ float on=step(.25,h)*(.25+s*1.6+K*.4);
+ // cut glass: facets lit by a light above, a bright bevel along each edge
+ float facet=.75+.5*dot(normalize(sign(f)+1e-4),normalize(vec2(-.4,.9)))*.5;
+ float inside=1.-aa(0.,w,sd);
+ float bevel=exp(-abs(sd)/(w*2.+.01))*inside;
+ vec3 col=c*inside*on*facet+mix(c,vec3(1.),.5)*bevel*on*.6+c*.012/(abs(sd)+.03)*on;
+ col*=smoothstep(0.,.18,r);
+ col+=pal(.05)*.1*exp(-r*1.5)*(1.+B);
+ col+=vec3(.6,.5,1.)*.006/(r+.01)*(.4+K);
+ gl_FragColor=vec4(col,1.);
+}
+`},
 /* ---------- Neon grids ---------- */
 {name:'Grid Room', energy:2, cat:'grids', src:`
-void main(){
+void mainC(){
  vec2 uv=UV; uv*=rot(sin(TT*.2)*.08*P.x);
  float asp=1.6, t, wall; vec2 g;
  if(abs(uv.y)*asp>abs(uv.x)){ t=.5/abs(uv.y); g=vec2(uv.x*t*1.2,t+TT*1.5); wall=0.; }
@@ -2939,9 +4754,35 @@ void main(){
  col+=pal(.5)*.02/(length(uv)+.05)*(.3+K);
  col=1.-exp(-col*1.2);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Grid Tunnel', energy:2, cat:'grids', src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; uv*=rot(sin(TT*.2)*.08*P.x);
+ float asp=1.6, t, wall; vec2 g;
+ if(abs(uv.y)*asp>abs(uv.x)){ t=.5/abs(uv.y); g=vec2(uv.x*t*1.2,t+TT*1.5); wall=0.; }
+ else { t=.5*asp/abs(uv.x); g=vec2(uv.y*t*1.2,t+TT*1.5); wall=1.; }
+ vec2 gl=abs(fract(g)-.5);
+ float px=AAW*t*t*2.4/.5;                       // grid units per pixel
+ float lw=.012+t*.002;
+ float lx=aa(.5-lw,px,gl.x), ly=aa(.5-lw,px,gl.y);
+ float line=max(lx,ly)*smoothstep(1.2,.3,px);
+ float s=spec(fract(floor(g.y)*.07)), fade=exp(-t*.12);
+ vec3 pc=pal(wall*.5+T*.03);
+ vec3 col=pc*line*fade*(.5+s*1.8);
+ col+=pc*.05*fade*exp(-(.5-max(gl.x,gl.y))/(lw*4.+px))*(.4+s);             // glow spilling off each line
+ float pz=fract(BP)*8.;
+ col+=pal(.2+wall*.5)*exp(-abs(t-pz)*3.)*(1.-fract(BP))*line*2.;
+ col+=pal(wall*.5)*fade*.04*(.3+B);
+ // the floor is glossy: it mirrors the ceiling grid, blurred and dimmer
+ if(wall<.5&&uv.y<0.){ vec2 gr=abs(fract(vec2(uv.x*t*1.2,t+TT*1.5)+vec2(.0,.5))-.5); col+=pal(T*.03)*.06*fade*exp(-(.5-max(gr.x,gr.y))*12.)*(.4+s); }
+ col+=pal(.5)*.02/(length(uv)+.05)*(.3+K);
+ col=mix(col,pal(.5+T*.02)*.03,1.-exp(-t*.06));
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Grid Tunnel', energy:2, cat:'grids', src:`
+void mainC(){
  vec2 uv=UV+vec2(sin(TT*.3),cos(TT*.23))*.05;
  float r=length(uv)+1e-3, a=atan(uv.y,uv.x)/TAU;
  float z=.4/r+TT*1.2;
@@ -2954,9 +4795,26 @@ void main(){
  col+=pal(.5)*K*.15*exp(-r*4.);
  col=1.-exp(-col);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Warp Grid', energy:1, cat:'grids', src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV+vec2(sin(TT*.3),cos(TT*.23))*.05;
+ float r=length(uv)+1e-3, a=atan(uv.y,uv.x)/TAU;
+ float z=.4/r+TT*1.2, n=16.+8.*floor(P.x*3.);
+ vec2 g=vec2(a*n,z*2.), gl=abs(fract(g)-.5);
+ float d=min((.5-gl.x)*r*TAU/n,(.5-gl.y)*r*r/.8);
+ float s=spec(fract(floor(g.y)*.05));
+ vec3 pc=pal(floor(g.y)*.05+T*.03);
+ float dens=smoothstep(.0,.06,r);                                             // lines merge into a glow far down
+ vec3 col=pc*(glowL(d,.0009+.002*r,.02)*1.1+(1.-aa(.0005,AAW,d))*.4)*(.3+s*1.6)*smoothstep(0.,.15,r)*dens;
+ col+=pc*.08*(1.-dens)*(.3+s);
+ col+=pal(.5)*(K*.15+.02)*exp(-r*4.);
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Warp Grid', energy:1, cat:'grids', src:`
+void mainC(){
  vec2 uv=UV; vec2 p=uv;
  if(P.x>.5){ float t=1./(1.2-uv.y*.8); p=vec2(uv.x*t,t+TT*.3); }
  float r=length(uv);
@@ -2968,9 +4826,27 @@ void main(){
  vec3 col=pal(length(floor(g))*.03+T*.04)*((1.-smoothstep(0.,.06,d))*.9+.04/(d+.04)*.25)*(.5+L);
  col+=pal(.5+T*.03)*exp(-length(vec2(.5)-gl)*30.)*(.4+H*2.);
  gl_FragColor=vec4(col,1.);
-}`},
-{name:'Grid Ripple', energy:1, cat:'grids', src:`
+}
+// film look
 void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV; vec2 p=uv; float tz=1.;
+ if(P.x>.5){ tz=1./(1.2-uv.y*.8); p=vec2(uv.x*tz,tz+TT*.3); }
+ float r=length(uv);
+ p+=.06*vec2(sin(p.y*4.+TT*1.5),cos(p.x*4.-TT*1.2))*(.3+B*1.2);
+ p+=normalize(uv+1e-4)*spec(clamp(r*1.2,0.,1.))*.08;
+ float sc=6.+P.y*6.;
+ vec2 g=p*sc, gl=abs(fract(g)-.5);
+ float d=.5-max(gl.x,gl.y), px=AAW*sc*tz*tz*1.2;
+ vec3 pc=pal(length(floor(g))*.03+T*.04);
+ vec3 col=pc*((1.-aa(.03,px,d))*.9*smoothstep(1.,.2,px)+.04/(d+.04)*.25)*(.5+L);
+ col+=pal(.5+T*.03)*exp(-length(vec2(.5)-gl)*30.)*(.5+H*2.5);
+ col+=pc*.03*(.5+L)*smoothstep(.2,1.,px);                                     // fine distance fades into a glow
+ gl_FragColor=vec4(col,1.);
+}
+`},
+{name:'Grid Ripple', energy:1, cat:'grids', src:`
+void mainC(){
  vec2 uv=UV;
  float t=1./(1.15-uv.y*.9); vec2 p=vec2(uv.x*t,t*1.4);
  vec2 c=vec2(0.,1.7);
@@ -2986,9 +4862,37 @@ void main(){
  vec3 col=pal(h*.3+T*.03+dist*.1)*(1.-smoothstep(0.,.05+.03*t,d))*(.35+abs(h)*1.6)*exp(-t*.2);
  col+=pal(.5)*exp(-dist*2.)*.15*(.5+K);
  gl_FragColor=vec4(col,1.);
-}`},
+}
+// film look
+void main(){
+ if(!FILM){ mainC(); return; }
+ vec2 uv=UV;
+ float t=1./(1.15-uv.y*.9); vec2 p=vec2(uv.x*t,t*1.4);
+ vec2 c=vec2(0.,1.7);
+ float dist=length(p-c), h=0., hd=0.;
+ for(int k=0;k<4;k++){
+  float fk=float(k), age=fract(BP)+fk;
+  float env=exp(-age*.9)*exp(-abs(dist-age*.6)*4.)*(fk<.5?1.+B:1.);
+  h+=sin((dist-age*.6)*12.)*env; hd+=cos((dist-age*.6)*12.)*12.*env;
+ }
+ vec2 q=p+vec2(0.,h*.08);
+ vec2 g=q*8., gl=abs(fract(g)-.5);
+ float d=.5-max(gl.x,gl.y), px=AAW*8.*t*t*1.4;
+ // the surface is a liquid sheet: its slope catches a highlight from the light at the back
+ float slope=hd*.08;
+ float lit=.5+.5*clamp(slope,-1.,1.);
+ vec3 pc=pal(h*.3+T*.03+dist*.1);
+ vec3 col=pc*(1.-aa(.04+.02*t,px,d))*(.35+abs(h)*1.8)*exp(-t*.2)*(.7+.6*lit)*smoothstep(1.,.25,px);
+ col+=pc*.03*exp(-t*.2)*smoothstep(.2,1.,px);
+ col+=vec3(1.)*pow(max(slope,0.),3.)*.05*exp(-t*.3);
+ col+=pal(.5)*exp(-dist*2.)*.15*(.5+K);
+ col+=pal(.5)*.04*exp(-abs(uv.y-.3)*8.)*(.5+B);                               // glow on the horizon
+ gl_FragColor=vec4(col,1.);
+}
+`},
 // cinematic scenes render through the HDR camera path; defs: their own defaults while a setting is at the app default
 {name:'Ocean at Dusk', energy:1, cat:'cinematic', maxMirror:0, cine:'ocean', defs:{trails:0, vig:0}, src:OCEAN_SRC},
+{name:'Storm Front', energy:2, cat:'cinematic', maxMirror:0, cine:'storm', defs:{trails:0, vig:0, look:'storm'}, src:STORM_SRC},
 ];
 const CAT_OF={'Kaleidoscope':'psych','Plasma Flow':'psych','Fractal Bloom':'psych','Liquid Silk':'psych','Aurora':'land'};
 SCENES.forEach(s=>{ s.cat=s.cat||CAT_OF[s.name]||'abstract'; });
@@ -3157,14 +5061,14 @@ const CLIP_OPTS={clipSync:['auto','free','level','bpm'], clipCut:['off','beat','
 const MOD_SRCS=['bass','mid','high','level','beat','sine','saw','square'], MOD_RATES=[.25,.5,1,2,4,8,16,32];
 // everything a scene remembers on its own
 const SP_KEYS=[...PARAMS.filter(p=>!p.global).map(p=>p.id),'lensStyle','layer','layerBlend','palette','custom','mods',...Object.keys(CLIP_OPTS),'clipFreeze','look'];
-const LOOKS=['golden','blue','storm','moon'];
+const LOOKS=['golden','blue','storm','moon','gbreak','night'];
 const clone=o=>o===undefined?o:JSON.parse(JSON.stringify(o));
 const DEFAULTS = {sens:1, gate:1, auto:true, mode:'smart', trigger:'beats', every:16, palette:'auto',
   transStyle:-1, trans:1.2, speed:1, trails:0.35, quality:(matchMedia('(pointer:coarse)').matches?0.5:1), strobe:!matchMedia('(prefers-reduced-motion: reduce)').matches, chroma:true, mirrors:true, drops:true,
   disabled:[], deviceId:'', lastSource:'', ui:'glass', pack:'all', accent:'mint', perf:false, skipClips:[], tempoV:2,
   clipSync:'auto', clipCut:'off', clipLoop:'fwd', clipDrop:'cue', clipFreeze:true,
   lensStyle:'barrel', layer:'', layerBlend:'screen', custom:{stops:['#ff3d8b','#7c4dff','#18e0ff','#ffd166'],n:4}, mods:{},
-  scope:'scene', tab:'tune', removed:[], dropLen:4, dropNext:true, outPrev:'on', look:'golden', cineQ:'auto'};
+  scope:'scene', tab:'tune', removed:[], dropLen:4, dropNext:true, outPrev:'on', look:'golden', cineQ:'auto', classic:false};
 for(const p of PARAMS) if(!(p.id in DEFAULTS)) DEFAULTS[p.id]=p.def;
 const HEX=/^#[0-9a-f]{6}$/i;
 function cleanCustom(v){ if(!v||!Array.isArray(v.stops)) return undefined; const st=v.stops.slice(0,4).map(String); if(st.length<4||!st.every(h=>HEX.test(h))) return undefined; return {stops:st,n:+v.n===3?3:4}; }
@@ -3297,10 +5201,14 @@ addEventListener('resize',resize);
    in the scene's ordinary 8-bit target, so fades, layers, FX, strobe and blackout work as for every other scene.
    ========================================================================= */
 const CQ=[   // quality tiers: internal resolution, raymarch work, depth-of-field taps, motion-blur taps, bloom
-  {name:'Low',    scale:.5,  steps:24, geo:5,  nrm:14, clv:0, cln:0,  cll:0, clr:0, dof:0,  mb:4,  bloom:0},
-  {name:'Medium', scale:.67, steps:32, geo:7,  nrm:20, clv:1, cln:18, cll:2, clr:1, dof:10, mb:6,  bloom:1},
-  {name:'High',   scale:.85, steps:40, geo:8,  nrm:26, clv:1, cln:30, cll:3, clr:1, dof:20, mb:8,  bloom:1},
-  {name:'Ultra',  scale:1,   steps:56, geo:10, nrm:32, clv:1, cln:52, cll:5, clr:1, dof:36, mb:12, bloom:1}];
+  {name:'Low',    scale:.5,  steps:24, geo:5,  nrm:14, clv:0, cln:0,  cll:0, clr:0, dof:0,  mb:4,  bloom:0, taa:0, ss:1,   fbloom:0},
+  {name:'Medium', scale:.67, steps:32, geo:7,  nrm:20, clv:1, cln:18, cll:2, clr:1, dof:10, mb:6,  bloom:1, taa:1, ss:1,   fbloom:1},
+  {name:'High',   scale:.85, steps:40, geo:8,  nrm:26, clv:1, cln:30, cll:3, clr:1, dof:20, mb:8,  bloom:1, taa:1, ss:1.3, fbloom:1},
+  {name:'Ultra',  scale:1,   steps:56, geo:10, nrm:32, clv:1, cln:52, cll:5, clr:1, dof:36, mb:12, bloom:1, taa:1, ss:1.6, fbloom:1}];
+// temporal anti-aliasing: the scene is rendered with a sub-pixel jitter (Halton 2,3) and blended into a history
+// reprojected with last frame's camera; the history is clamped to this frame's 3x3 neighbourhood so moving rain,
+// lightning and cuts never ghost, and it restarts on every cut
+const HALTON=Array.from({length:8},(_,i)=>{ const h=(b,n)=>{ let f=1,r=0; n++; while(n>0){ f/=b; r+=f*(n%b); n=Math.floor(n/b); } return r; }; return [h(2,i)-.5,h(3,i)-.5]; });
 const CINE={hdr:false, ready:false, progs:{}, t:null, w:0, h:0, hdrKey:'', states:new Map(), dt:1/60, frame:0,
   tier:-1, auto:{fps:60, lo:0, hi:0, cap:3, upAt:0}, kpc:gl.getExtension('KHR_parallel_shader_compile'), lastUse:-9};
 { // HDR render targets: WebGL2 + EXT_color_buffer_float, or WebGL1 half floats that can be rendered to and filtered
@@ -3336,7 +5244,7 @@ function cineGet(key,src,wait){
   const locs={}; o.u=n=>{ if(!(n in locs)) locs[n]=gl.getUniformLocation(o.p,n); return locs[n]; }; o.ok=true; return o;
 }
 const cineDefs=q=>`#define STEPS ${q.steps}\n#define GEO ${q.geo}\n#define NRM ${q.nrm}\n#define CLV ${q.clv}\n#define CLN ${Math.max(1,q.cln)}\n#define CLL ${Math.max(1,q.cll)}\n#define CLR ${q.clr}\n`;
-const CPASS={lut:()=>SKYLUT_SRC, lum:()=>C_LUM, avg:()=>C_AVG, adapt:()=>C_ADAPT, bpre:()=>C_BPRE, down:()=>C_DOWN, up:()=>C_UP, fin:()=>C_FINAL};
+const CPASS={fbr:()=>C_FBR, film:()=>C_FILM, taa:()=>C_TAA, lut:()=>SKYLUT_SRC, lum:()=>C_LUM, avg:()=>C_AVG, adapt:()=>C_ADAPT, bpre:()=>C_BPRE, down:()=>C_DOWN, up:()=>C_UP, fin:()=>C_FINAL};
 function cinePass(name,ti,wait){
   if(name==='dof') return cineGet('dof'+ti,'#define TAPS '+Math.max(1,CQ[ti].dof)+'\n'+C_DOF,wait);
   if(name==='mb') return cineGet('mb'+ti,'#define MBN '+CQ[ti].mb+'\n'+C_MB,wait);
@@ -3344,7 +5252,7 @@ function cinePass(name,ti,wait){
 }
 const cineSceneSrc=(s,ti)=>cineDefs(CQ[ti])+CHEAD+s.src;
 function cineProg(i,ti,wait){ const s=SCENES[i]; return cineGet(s.name+'#'+ti,cineSceneSrc(s,ti),wait); }
-function cinePassesFor(ti){ const l=['lut','lum','avg','adapt','fin','mb']; if(CQ[ti].bloom) l.push('bpre','down','up'); if(CQ[ti].dof) l.push('dof'); return l; }
+function cinePassesFor(ti){ const l=['lut','lum','avg','adapt','fin','mb']; if(CQ[ti].bloom) l.push('bpre','down','up'); if(CQ[ti].dof) l.push('dof'); if(CQ[ti].taa) l.push('taa'); return l; }
 // every program a tier needs, for one scene; null until all of them are ready
 function cineReady(i,ti,wait){
   const sp=cineProg(i,ti,wait); let ok=!!sp;
@@ -3382,7 +5290,14 @@ function cineState(v){
   if(!st){ st={ad:[cineTex(1,1,CINE.hdr),cineTex(1,1,CINE.hdr)],ai:0,init:true,used:T}; CINE.states.set(v,st); }
   st.used=T; return st;
 }
-function cineSweep(){ for(const [v,st] of CINE.states) if(T-st.used>3){ st.ad.forEach(freeTarget); CINE.states.delete(v); } }
+function cineSweep(){ for(const [v,st] of CINE.states) if(T-st.used>3){ st.ad.forEach(freeTarget); taaFree(st); CINE.states.delete(v); } }
+function taaFree(st){ if(st.taa){ st.taa.h.forEach(freeTarget); st.taa=null; } }
+// a variant's own history pair at the tier's internal resolution
+function taaHist(st,t){
+  const key=t.w+'x'+t.h+':'+CINE.hdr;
+  if(!st.taa || st.taa.key!==key){ taaFree(st); st.taa={key, h:[cineTex(t.w,t.h,CINE.hdr),cineTex(t.w,t.h,CINE.hdr)], i:0, valid:false}; }
+  return st.taa;
+}
 function cineBind(pr,name,unit,tex){ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,tex); gl.uniform1i(pr.u(name),unit); }
 function cineRun(pr,dst){ gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f); gl.viewport(0,0,dst.w,dst.h); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
 function cineUse(name,ti){ const p=cinePass(name,ti,true); gl.useProgram(p.p); gl.uniform1f(p.u('HDRT'),CINE.hdr?1:0); return p; }
@@ -3413,6 +5328,7 @@ function drawCine(v,target,tt){
   gl.uniform1f(sp.u('B'),AE.bass*ra); gl.uniform1f(sp.u('M'),AE.mid*ra); gl.uniform1f(sp.u('H'),AE.high*ra); gl.uniform1f(sp.u('L'),AE.level*ra); gl.uniform1f(sp.u('K'),Math.min(1.5,AE.K*ra));
   intentUniforms(sp);
   camUniforms(sp,cam);
+  const jit=q.taa?HALTON[frameNo%8]:[0,0]; gl.uniform2f(sp.u('JIT'),jit[0],jit[1]);
   cineBind(sp,'SKY',0,t.lut.t);
   dir.uniforms(sp,v,st);
   cineRun(sp,t.S);
@@ -3441,6 +5357,12 @@ function drawCine(v,target,tt){
     gl.uniform1f(p.u('FOC'),look.focus); gl.uniform1f(p.u('AP'),look.aperture*t.h/720); gl.uniform1f(p.u('MAXR'),Math.min(look.maxBlur,look.aperture*1.2)*t.h/720); gl.uniform1f(p.u('FRAME'),frameNo);
     cineRun(p,other); [cur,other]=[other,cur];
   }
+  if(q.taa){
+    const hs=taaHist(st,t), dst=hs.h[1-hs.i];
+    p=cineUse('taa',ti); cineBind(p,'S',0,cur.t); cineBind(p,'H',1,hs.h[hs.i].t); gl.uniform2f(p.u('RS'),t.w,t.h); camUniforms(p,cam,prev);
+    gl.uniform1f(p.u('INIT'),hs.valid&&!st.cut?0:1); gl.uniform1f(p.u('FB'),.88);
+    cineRun(p,dst); hs.i=1-hs.i; hs.valid=true; cur=dst;
+  }
   p=cineUse('mb',ti); cineBind(p,'S',0,cur.t); gl.uniform2f(p.u('RS'),t.w,t.h); camUniforms(p,cam,st.cut?cam:prev);
   // a 180° shutter at 60 fps whatever the frame rate: a slow frame must not smear its whole frame-to-frame move
   gl.uniform1f(p.u('SHUT'),look.shutter*Math.min(1,1/60/Math.max(1e-3,CINE.dt||1/60))); gl.uniform1f(p.u('FRAME'),frameNo);
@@ -3460,6 +5382,7 @@ function cinePrecompile(){
   const cines=SCENES.map((s,i)=>s.cine?i:-1).filter(i=>i>=0); if(!cines.length) return;
   const ti=cineTierPick(), order=[ti,...[2,1,3,0].filter(k=>k!==ti)];
   const jobs=[]; for(const k of order){ for(const n of cinePassesFor(k)) jobs.push(()=>cinePass(n,k,false)); for(const i of cines) jobs.push(()=>cineProg(i,k,false)); }
+  jobs.unshift(()=>cinePass('film',ti,false),()=>cinePass('fbr',ti,false),()=>cinePass('down',ti,false),()=>cinePass('up',ti,false));
   (function step(){ const j=jobs.shift(); if(!j) return; j(); setTimeout(step,CINE.kpc?5:60); })();
 }
 
@@ -3639,7 +5562,8 @@ const clamp01=x=>x<0?0:x>1?1:x;
 const smoothstep=(a,b,x)=>{ const t=clamp01((x-a)/(b-a)); return t*t*(3-2*t); };
 const POW=new Float32Array(256); for(let b=0;b<256;b++) POW[b]=Math.pow(10,(b/255*70-100)/10);
 function makeFeat(){ return {prev:null, ef:[0,0,0], es:[0,0,0], pk:[.1,.1,.1], sus:[0,0,0], trn:[0,0,0], cen:1500, bri:.5,
-  flux:0, fm:.5, fv:.1, armed:true, on:[], dens:0, onset:false, rms:0, loudS:-60, loudL:-60, loudMax:-40, E:0, t:0, lastOn:-9}; }
+  flux:0, fm:.5, fv:.1, armed:true, on:[], dens:0, onset:false, rms:0, loudS:-60, loudL:-60, loudMax:-40, E:0, t:0, lastOn:-9,
+  kon:[], karm:true, lastK:-9, kick:false, kreg:0, lp:0, lfm:.01, lfv:.0001}; }
 /* one analyser frame: freq = byte spectrum (1024 bins), time = byte waveform */
 function featStep(F,freq,time,dt,binHz){
   F.t+=dt; const N=freq.length;
@@ -3668,6 +5592,20 @@ function featStep(F,freq,time,dt,binHz){
   const k=ema(dt,2); F.fm+=(flux-F.fm)*k; F.fv+=((flux-F.fm)*(flux-F.fm)-F.fv)*k;
   while(F.on.length && F.t-F.on[0]>4) F.on.shift();
   F.dens+=(F.on.length/4-F.dens)*ema(dt,1);
+  // kicks: the low band's transient crossing a threshold. Their regularity tells a four-on-the-floor (every gap
+  // the same) from a breakbeat (kicks on syncopated, uneven gaps)
+  F.kick=false;
+  const lf=Math.max(0,raw[0]-F.lp), lthr=F.lfm+2*Math.sqrt(F.lfv)+.004; F.lp=raw[0];
+  if(F.karm && lf>lthr && F.t-F.lastK>.11){ F.karm=false; F.kick=true; F.lastK=F.t; F.kon.push(F.t); }
+  else if(!F.karm && lf<F.lfm+.5*Math.sqrt(F.lfv)) F.karm=true;
+  { const k2=ema(dt,2); F.lfm+=(lf-F.lfm)*k2; F.lfv+=((lf-F.lfm)*(lf-F.lfm)-F.lfv)*k2; }
+  while(F.kon.length && F.t-F.kon[0]>4) F.kon.shift();
+  let kr=0;
+  if(F.kon.length>=5){   // how well every gap fits a whole number of the typical gap (a missed kick still fits)
+    const iv=[]; for(let i=1;i<F.kon.length;i++) iv.push(F.kon[i]-F.kon[i-1]);
+    const md=iv.slice().sort((x,y)=>x-y)[iv.length>>1];
+    for(const d of iv){ const r=d/md, e=r<1?1-r:Math.abs(r-Math.round(r)); kr+=1-clamp01(e/.2); } kr/=iv.length; }
+  F.kreg+=(kr-F.kreg)*ema(dt,1.5);
   // loudness from the waveform: short (0.4 s), long (12 s), and the loudest recent level as the reference
   let s2=0; for(let i=0;i<time.length;i+=2){ const x=(time[i]-128)/128; s2+=x*x; }
   const db=10*Math.log10(s2/(time.length/2)+1e-9);
@@ -3703,7 +5641,7 @@ function sectStep(S,F,dt,beatAge){
 }
 /* the intent layer read by scenes and the director */
 const INT={section:'intro', sec:0, sectionTime:0, tension:0, impact:0, calm:.6, motion:0, bri:.5, sus:0, trn:0, energy:0,
-  toDrop:-1, dropFired:false, dropStrength:0, src:'live', liveHist:[], liveAcc:0};
+  toDrop:-1, dropFired:false, dropStrength:0, src:'live', liveHist:[], liveAcc:0, bpm:0, brk:0, heavy:0};
 const FEAT=makeFeat(), SECT=makeSect();
 const TRACK={id:0, busy:false, ready:false, progress:0, name:'', dur:0, bpm:0, beat0:0, grid0:0, fps:10, E:null, ten:null, calm:null, sections:[], drops:[], lastT:-1, err:''};
 function trackAt(t){ const s=TRACK.sections; for(let i=0;i<s.length;i++) if(t<s[i].t1) return s[i]; return s[s.length-1]; }
@@ -3741,6 +5679,13 @@ function intentStep(dt){
   INT.motion+=(clamp01(.45*Math.min(1,F.dens/7)+.35*Math.min(1,INT.trn)+.3*F.E)-INT.motion)*ema(dt,1.2);
   INT.bri+=(F.bri-INT.bri)*ema(dt,.8);
   INT.energy=F.E;
+  // style: a breakbeat at drum-and-bass tempo (fast, dense, irregular kicks) versus a heavy four-on-the-floor
+  // (club tempo, every beat a kick). Scenes use it to make the two feel different, not only louder
+  const bpm=(TRACK.ready&&AE.kind==='file'?TRACK.bpm:AE.bpm)||0, beats=AE.sinceBeat<2;
+  const fast=smoothstep(150,166,bpm), four=smoothstep(.2,.5,F.kreg);
+  INT.bpm=bpm;
+  INT.brk+=((beats?fast*(.65+.35*(1-four))*Math.min(1,.5+F.dens/4):0)-INT.brk)*ema(dt,3);
+  INT.heavy+=((beats?smoothstep(126,138,bpm)*(1-fast)*four:0)-INT.heavy)*ema(dt,3);
   // a rolling record of the live sections for the timeline strip
   INT.liveAcc+=dt; if(INT.liveAcc>=.5){ INT.liveAcc=0; INT.liveHist.push([INT.sec,INT.tension]); if(INT.liveHist.length>180) INT.liveHist.shift(); }
 }
@@ -4194,7 +6139,9 @@ const SHOT_SETS={calm:['crane','high','glide','away'], build:['low','glide'], dr
 const lerpA=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const angTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const OceanDir={
-  w:null, lutFrame:-1,
+  w:null, lutFrame:-1, looks:['golden','blue','storm','moon'],
+  hint:'Follows the structure of the music: builds gather the storm and push the camera in, drops cut and hit, breakdowns calm the sea. Quality is in Setup.',
+  stats(){ const W=this.w, pc=v=>Math.round(v*100)+'%'; return W?'<br>storm '+pc(W.storm)+' · swell '+W.swell.toFixed(1)+' m · chop '+W.chop.toFixed(2)+' m · drive '+pc(W.drive):''; },
   newWorld(){
     const L=OCEAN_LOOKS[cfg('look',SCENES[cur.scene].name)]||OCEAN_LOOKS.golden, sunAz=0;
     return {frame:-1, L:clone(L), sunAz, el:L.el, storm:L.storm, sun:[0,0,1], SUNT:[1,1,1], AMB:[.1,.1,.1], atT:9, suni:L.suni,
@@ -4229,7 +6176,7 @@ const OceanDir={
     W.chop+=((.03+F.sus[1]*.12+INT.motion*.15+ten*.25+W.storm*1.1+W.drive*.45)*(1-.55*calm)-W.chop)*ema(dt,1.5);
     W.chopk=.15+.5*clamp01(W.chop);
     // the sea moves on: phases accumulate (no jumps when the speed changes)
-    const sp=.75+.5*W.drive+.3*W.storm, TAU_=2*Math.PI;
+    const sp=.75+.5*W.drive+.3*W.storm+.3*INT.brk-.12*INT.heavy, TAU_=2*Math.PI;
     for(let i=0;i<36;i++) W.ph[i]=(W.ph[i]+Math.sqrt(9.81*OCEAN_CHOP[i].f)*dt*sp)%TAU_;
     for(let i=0;i<4;i++) W.ph[36+i]=(W.ph[36+i]+Math.sqrt(9.81*TAU_/OCEAN_SWELL[i][1])*dt*sp)%TAU_;
     const wv=(4+18*W.chop)*dt; W.cd[0]+=Math.sin(W.wa)*wv/3200; W.cd[1]+=Math.cos(W.wa)*wv/3200;
@@ -4330,7 +6277,10 @@ const OceanDir={
     const k=Math.min(1,FEAT.trn[0]+.15), sec=INT.section;
     c.sv-=(.35+.8*W.drive)*k*(sec==='drop'?1:.45)*(1-INT.calm);
     W.spray=Math.max(W.spray,.5*W.drive*k*(W.chop>.25?1:.3));
-    if(sec==='drop' && AE.beatCount%16===0 && T-c.lastCut>7-3*W.drive && c.shotT>6-3*W.drive){ this.newShot(c,'drop',null,true); st.cut=true; }
+    // style: a breakbeat cuts every 2 bars; a heavy four-on-the-floor holds its shots and lands a bolt on some downbeats
+    const every=INT.brk>.5?8:16, minT=INT.brk>.5?2.5:6-3*W.drive*(1-INT.heavy);
+    if(sec==='drop' && AE.beatCount%every===0 && T-c.lastCut>minT+1 && c.shotT>minT){ this.newShot(c,'drop',null,true); st.cut=true; }
+    if(sec==='drop' && INT.heavy>.5 && W.power>.5 && AE.beatCount%4===0 && T-W.lastBolt>4 && Math.random()<.5){ W.lastBolt=T; this.lightning(W,2); c.shk=Math.max(c.shk,.02); }
   },
   look(W,st){
     const L=W.L, c=st.c, ten=INT.tension, calm=INT.calm;
@@ -4363,7 +6313,244 @@ const OceanDir={
     gl.uniform4f(pr.u('FLASH'),W.fpos[0],W.fpos[1],W.fpos[2],W.flash);
   }
 };
-const CINE_DIRS={ocean:OceanDir};
+/* =========================================================================
+   STORM FRONT: direction
+   Intent becomes weather. Builds bring the shelf cloud in (it lowers, the light dims, wind and rain rise, lightning
+   flickers far off); a drop lands a close strike, a rain burst and a camera impact, and the shelf passes overhead;
+   breakdowns let the storm move on, the trailing edge opens and the low sun gets in under the base. Style splits
+   the hard tracks: a breakbeat (drum and bass) rolls fast, rains hard, flickers in the cloud with the breaks and
+   cuts quickly; a heavy four-on-the-floor moves slower and lands big close strikes on its downbeats.
+   ========================================================================= */
+const STORM_LOOKS={
+  storm: {el:3.5, suni:20, haze:1.3, front0:13000, yt:520, base:1150, strail:27000, rain:.65, fog:.0016, wet:.65, night:0,
+          wb:[.97,1,1.03], sat:.8, con:1.07, evc:-.45, key:.18, lmin:.004, lmax:30, lift:[.0002,.0003,.0005], gamma:[1,1,1], gain:[1,1,1]},
+  gbreak:{el:2.2, suni:24, haze:1.05, front0:9000, yt:600, base:1300, strail:17000, rain:.4, fog:.0022, wet:.75, night:0,
+          wb:[1.04,1,.94], sat:.92, con:1.05, evc:-.15, key:.19, lmin:.004, lmax:30, lift:[.0004,.0003,.0002], gamma:[1,1,1], gain:[1,1,1]},
+  night: {el:-9,  suni:20, haze:1.3, front0:11000, yt:500, base:1100, strail:26000, rain:.7, fog:.0012, wet:.7, night:1,
+          wb:[.88,.96,1.12], sat:.6, con:1.1, evc:-.9, key:.16, lmin:.0012, lmax:30, lift:[0,.0001,.0003], gamma:[1,1,1], gain:[1,1,1]}};
+Object.assign(LOOK_NAMES,{gbreak:'Golden break', night:'Night storm'});
+const STORM_TER=[[.3,1400,3.2],[1.9,760,1.8],[4.1,420,1],[2.7,230,.55],[5.3,120,.25],[.9,61,.1]];   // land swells: angle, wavelength, height
+const STORM_SHOTS={
+  establish:{h:7,   pitch:4,  fov:52, yaw:.08, fwd:1.4},    // wide, slow push towards the storm
+  track:    {h:1.3, pitch:3,  fov:38, yaw:.4,  side:1},     // low, tracking along the front
+  lookup:   {h:1.7, pitch:22, fov:64, yaw:.12},             // under the shelf, looking up
+  low:      {h:1.05,pitch:5,  fov:32, yaw:.15, fwd:.8},     // in the grass
+  tele:     {h:2.4, pitch:2.2,fov:20, yaw:.03},             // long lens on the rain shafts and the band of light
+  crane:    {h:28,  pitch:-1, fov:46, yaw:.25, rise:1}};
+const STORM_SETS={calm:['establish','crane','tele','track'], build:['establish','low','track','tele'], drop:['lookup','track','low','tele','establish'], groove:['track','establish','tele','low']};
+const StormDir={
+  w:null, lutFrame:-1, looks:['storm','gbreak','night'],
+  hint:'Follows the structure of the music: builds bring the shelf cloud in, drops strike close and pass it overhead, breakdowns let the sun in under the base. Quality is in Setup.',
+  newWorld(){
+    const L=STORM_LOOKS[this.lookKey()], sdAz=0;
+    return {frame:-1, L:clone(L), sdAz, sd:[0,1], sunAz:sdAz+.22, el:L.el, sun:[0,0,1], SUNT:[1,1,1], AMB:[.05,.05,.05], AMB0:[.05,.05,.05], SUNT0:[1,1,1], atT:9, suni:L.suni,
+      front:L.front0, strail:L.strail, yt:L.yt, base:L.base, storm:.3, rain:.3, rainL:0, burst:0, wind:.3, rph:0, ctime:0, tide:0, rfall:0, gph:[0,0], drive:0,
+      brk:0, punch:0, flash:0, fq:[], fpos:[0,3000,5000], flr:2500, bolt:null, boltI:0, lastBolt:-9, lastFlick:-9, rumble:0, rumAt:-1, renew:false, haze:1};
+  },
+  lookKey(){ const k=cfg('look',SCENES[cur.scene].name); return STORM_LOOKS[k]?k:'storm'; },
+  world(){ return this.w||(this.w=this.newWorld()); },
+  frame(v,st,dt){
+    const W=this.world();
+    if(W.frame!==frameNo){ W.frame=frameNo; this.weather(W,dt,SCENES[v.scene].name); }
+    this.camera(v,st,W,dt);
+    return this.look(W,st);
+  },
+  terAt(W,x,z){ let h=0; for(const [an,lw,a] of STORM_TER) h+=a*Math.sin((Math.sin(an)*x+Math.cos(an)*z)*2*Math.PI/lw); return h; },
+  weather(W,dt,name){
+    const lk=cfg('look',name), tgt=STORM_LOOKS[lk]||STORM_LOOKS.storm, gk=ema(dt,2.5);
+    for(const k in tgt) W.L[k]=Array.isArray(tgt[k])?lerpA(W.L[k],tgt[k],gk):W.L[k]+(tgt[k]-W.L[k])*gk;
+    const L=W.L, F=FEAT, sec=INT.section, drop=sec==='drop', E=INT.energy, ten=INT.tension, calm=INT.calm, brk=INT.brk, hv=INT.heavy;
+    const tempo=INT.bpm?clamp01((INT.bpm-95)/65):0;
+    const driveT=clamp01(.55*tempo+.3*Math.min(1,F.dens/8)+.15*Math.min(1,INT.trn*2))*(AE.kind==='none'?.3:1);
+    W.drive+=(driveT-W.drive)*ema(dt,4);
+    // where the shelf's leading edge is (metres ahead of the camera): far in the intro, closing through the build,
+    // overhead on the drop, moving on in breakdowns; a new cell comes in for the next build
+    let fT=W.front, vmax=350;
+    if(drop){ fT=-700-900*W.drive; vmax=900; }
+    else if(calm>.55 && sec!=='intro'){ fT=-6500; vmax=450; }
+    else if(sec==='build'||sec==='intro'||sec==='groove'){ fT=Math.min(sec==='groove'?W.front:1e9,L.front0*(1-ten)*.92+1300); vmax=sec==='build'?500:250; }
+    if((sec==='build'||sec==='intro') && W.front< -3000) W.renew=true;   // the camera cuts to the next cell
+    W.front+=Math.max(-vmax*dt,Math.min(vmax*dt,(fT-W.front)*ema(dt,2.5)));
+    // the storm's depth: the trailing edge closes in when it calms, so the sun gets under the base
+    const brkT=calm>.55&&sec!=='intro'?1:0; W.brk+=(brkT-W.brk)*ema(dt,brkT?5:3);
+    W.strail+=((L.strail*(1-.55*W.brk))-W.strail)*ema(dt,4);
+    const stormT=clamp01(.3+ten*.5+(drop?.4+.3*W.drive:0)-.45*W.brk); W.storm+=(stormT-W.storm)*ema(dt,stormT>W.storm?2:5);
+    W.yt+=(L.yt*(1-.38*ten)*(1-.2*W.storm)+180*W.brk-W.yt)*ema(dt,3);
+    W.base+=(L.base*(1-.22*ten-.12*W.storm)+250*W.brk-W.base)*ema(dt,4);
+    // wind from the mids and the tension; rain from tension, drops and the style
+    W.wind+=(clamp01(.2+.45*F.sus[1]+.35*ten+.35*W.storm+.25*brk*(drop?1:.4))-W.wind)*ema(dt,1.2);
+    const rainT=clamp01(L.rain*(.35+.65*ten)+W.storm*.5+W.burst*.6)*(1-.7*W.brk);
+    W.rain+=(rainT-W.rain)*ema(dt,rainT>W.rain?1.2:4);
+    const inRain=smoothstep(-1200,600,-W.front)*(1-.6*W.brk);
+    W.rainL+=(clamp01(W.rain*inRain*(1+.5*brk)+W.burst)-W.rainL)*ema(dt,.6);
+    W.burst*=Math.exp(-dt/2.2);
+    // the shelf rolls with the sustained bass; a breakbeat rolls it fast, a heavy track slow and massive
+    W.rph+=dt*(.015+.1*F.sus[0]*(.5+E)+.06*W.storm)*(1+1.6*brk-.45*hv);
+    W.ctime+=dt*(1+2.5*W.wind)*(1+.8*brk-.3*hv);
+    W.tide+=dt*(1+brk); W.rfall+=dt*(8.5+4*W.wind)*(1+.5*brk);
+    W.gph[0]-=Math.sin(W.sdAz)*dt*(3+14*W.wind); W.gph[1]-=Math.cos(W.sdAz)*dt*(3+14*W.wind);
+    // events: the drop lands a close strike right on it, with a rain burst
+    if(INT.dropFired){ W.punch=INT.dropStrength; W.burst=.8*(.4+.6*W.drive);   // a slow, soft drop gets a distant strike
+      this.strike(W,W.drive<.35?3+Math.random()*2:hv>.5?.45:brk>.5?.9:.7,W.drive<.35?.7:1.2+.6*hv); }
+    // transients flicker inside the cloud, rate-limited so it never strobes; breakbeats flicker with the breaks
+    const flickGap=brk>.5?.16:.45, amt=(drop?1:.35+.5*ten)*(1-.8*W.brk);
+    if((F.onset||(brk>.5&&F.kick)) && (INT.trn>.25||brk>.5) && T-W.lastFlick>flickGap && amt>.15 && Math.random()<(brk>.5?.8:.35)){
+      W.lastFlick=T; this.flicker(W,(.5+Math.random()*.6)*amt*(brk>.5?.55:1),3000+Math.random()*6000);
+    }
+    // builds: distant sheet lightning, more often as the tension rises
+    if((sec==='build'||sec==='groove') && Math.random()<dt*ten*ten*1.4 && T-W.lastFlick>.6){ W.lastFlick=T; this.flicker(W,.6+ten,12000+Math.random()*12000,3); }
+    W.flash=0; W.fq=W.fq.filter(q=>T-q[0]<1.5); for(const q of W.fq) if(T>=q[0]) W.flash+=q[1]*Math.exp(-(T-q[0])*q[2]);
+    if(W.bolt){ const a=T-W.bolt.t0; W.boltI=0; for(const k of W.bolt.strokes) if(a>=k) W.boltI+=Math.exp(-(a-k)*22)+.08*Math.exp(-(a-k)*5); if(a>1.2) W.bolt=null; } else W.boltI=0;
+    // the thunder arrives with the speed of sound: a rumble that shakes the camera a little
+    if(W.rumAt>0 && T>=W.rumAt){ W.rumble=Math.max(W.rumble,W.rumAmp); W.rumAt=-1; }
+    W.rumble*=Math.exp(-dt/1.4); W.punch*=Math.exp(-dt/1.4);
+    W.haze=L.haze*(1+.6*W.storm)+.3*W.brk;
+    // light: the low sun sinks a little with tension and rises into the break; night keeps it under the horizon
+    W.el+=(L.el+.8*W.brk-.8*ten-W.el)*ema(dt,10);
+    const el=W.el*Math.PI/180; W.sun=[Math.sin(W.sunAz)*Math.cos(el),Math.sin(el),Math.cos(W.sunAz)*Math.cos(el)];
+    W.suni=L.suni*(1-.25*ten);
+    W.atT+=dt;
+    if(W.atT>.2){ W.atT=0;
+      const tr=sunTransJS(W.sun,W.haze); W.SUNT0=tr.map(v=>v*W.suni);
+      let a=[0,0,0], ws=0;
+      for(const e of [6,22,45,72]) for(let k=0;k<6;k++){ const ee=e*Math.PI/180, az=k/6*2*Math.PI, d=[Math.sin(az)*Math.cos(ee),Math.sin(ee),Math.cos(az)*Math.cos(ee)];
+        const c=atmoJS(d,W.sun,W.haze), w=Math.sin(ee)*Math.cos(ee); a=a.map((v,j)=>v+c[j]*w); ws+=w; }
+      W.AMB0=a.map(v=>v/ws*W.suni);
+    }
+    // under a storm the sky light is a dim grey: the clear part of the sky shrinks as the front comes over
+    const over=smoothstep(9000,-3000,W.front)*(1-.5*W.brk), night=L.night;
+    // and it is grey-blue: the warm light of the low sun only gets in under the base (SUNT), not through the cloud
+    const g=(W.AMB0[0]*.3+W.AMB0[1]*.5+W.AMB0[2]*.2), cool=[.82,.95,1.15], wm=.35*(1-over)+.25*W.brk;
+    W.AMB=W.AMB0.map((v,k)=>(v*wm+g*cool[k]*(1-wm))*(1-.55*over)*(1-.35*W.storm)+night*[.0006,.0008,.0013][k]+W.flash*.06+W.boltI*.25);
+    W.SUNT=W.SUNT0;
+  },
+  // a cloud-to-ground strike at d km in the camera's view (or near it), strokes repeating down the same channel
+  strike(W,dkm,size){
+    const c=this.lastCam, yaw=c?c.yaw:W.sdAz, a=yaw+(Math.random()-.5)*(dkm<1?.5:.9), d=dkm*1000;
+    const gx=(c?c.off[0]:0)+Math.sin(a)*d, gz=(c?c.off[1]:0)+Math.cos(a)*d, top=W.yt+300+Math.random()*400;
+    const segs=[], main=[], n=12; let x=gx+(Math.random()-.5)*400, z=gz+(Math.random()-.5)*400, y=top;
+    main.push([x,y,z]);
+    for(let i=1;i<=n;i++){ const k=i/n, ty=top*(1-k); x+=(gx-x)/(n-i+1)+(Math.random()-.5)*top/n*1.1; z+=(gz-z)/(n-i+1)+(Math.random()-.5)*top/n*1.1; main.push([i===n?gx:x,ty,i===n?gz:z]); }
+    for(let i=0;i<n;i++) segs.push([main[i],main[i+1],1]);
+    for(let b=0;b<3 && segs.length<24;b++){   // branches: forks off the upper channel, fading and dying out
+      let p=main[1+Math.floor(Math.random()*6)].slice(); const dir=Math.random()*Math.PI*2, m=3+Math.floor(Math.random()*2), L=top/n*.9;
+      for(let j=0;j<m && segs.length<24;j++){ const q=[p[0]+Math.sin(dir)*L*.7+(Math.random()-.5)*L*.6, p[1]-L*(.5+Math.random()*.5), p[2]+Math.cos(dir)*L*.7+(Math.random()-.5)*L*.6]; segs.push([p,q,.45*(1-j/m)]); p=q; }
+    }
+    const strokes=[0]; let t=0; for(let i=0;i<1+Math.floor(Math.random()*3);i++){ t+=.05+Math.random()*.12; strokes.push(t); }
+    W.bolt={t0:T, segs, g:[gx,this.terAt(W,gx,gz),gz], strokes, size}; W.lastBolt=T; W.lastFlick=T; W.nStrike=(W.nStrike||0)+1;
+    W.fpos=[gx,top+400,gz]; W.flr=2500*size; for(const k of strokes) W.fq.push([T+k,6*size,14]);
+    W.rumAt=T+d/340*.35+.15; W.rumAmp=Math.min(1,size*(1.6-dkm*.25));
+    if(c && dkm<2.5){ c.shk=Math.max(c.shk,(.012+.02*INT.heavy)*size); c.push+=2+3*INT.heavy; }
+  },
+  flicker(W,amt,dist,n){
+    const c=this.lastCam, a=(c?c.yaw:W.sdAz)+(Math.random()-.5)*1.3;
+    W.fpos=[(c?c.off[0]:0)+Math.sin(a)*dist,W.base+600+Math.random()*2500,(c?c.off[1]:0)+Math.cos(a)*dist]; W.flr=1800+dist*.15;
+    let t=T; for(let i=0;i<(n||1+(Math.random()<.3));i++){ W.fq.push([t,amt*(i?.6:1),9]); t+=.07+Math.random()*.12; }
+    W.nFlick=(W.nFlick||0)+1;
+  },
+  newShot(c,set,hard){
+    const list=STORM_SETS[set], opts=list.filter(s=>s!==c.shot), s=opts[Math.floor(rnd()*opts.length)];
+    c.shot=s; c.set=set; c.shotT=0; c.yo=(rnd()-.5)*.5; if(rnd()<.4) c.side=-c.side;
+    if(hard){ const S=STORM_SHOTS[s]; c.h=S.rise?3:S.h; c.yaw=this.world().sdAz+c.side*(S.yaw+c.yo); c.off[0]+=(rnd()-.5)*900; c.off[1]+=(rnd()-.5)*900; c.lastCut=T; c.pitch=S.pitch; }
+  },
+  setFor(sec){ return sec==='build'?'build':sec==='drop'?'drop':sec==='groove'?'groove':'calm'; },
+  camera(v,st,W,dt){
+    let c=st.c;
+    const sec=INT.section, ten=INT.tension, calm=INT.calm, brk=INT.brk, hv=INT.heavy;
+    if(!c){ const set=this.setFor(sec), l=STORM_SETS[set], shot=l[Math.floor(v.P[2]*l.length)%l.length], S=STORM_SHOTS[shot];
+      c=st.c={shot, set, shotT:0, side:v.P[1]<.5?-1:1, yo:(v.P[0]-.5)*.6, off:[v.P[3]*20000,v.P[0]*20000], h:S.rise?3:S.h, yaw:0, pitch:S.pitch, push:0, shk:0, fk:0, focus:200, ap:.6, lastCut:-99, sy:0, sv:0};
+      c.yaw=W.sdAz+c.side*(S.yaw+c.yo); }
+    c.shotT+=dt;
+    const set=this.setFor(sec);
+    if(W.renew && v===cur){ W.renew=false; W.front=W.L.front0*(.75+.2*rnd()); W.strail=W.L.strail; W.brk=0; this.newShot(c,set==='calm'?'build':set,true); st.cut=true; }
+    else if(set==='calm' && c.shotT>20) this.newShot(c,'calm',false);
+    else if(set==='build' && c.set!=='build' && c.shotT>3) this.newShot(c,'build',false);
+    if(INT.dropFired && v===cur){
+      if(c.shotT>2.5){ this.newShot(c,'drop',true); st.cut=true; }
+      c.push+=4*(.4+W.drive); c.shk=Math.max(c.shk,.01+.02*W.drive*INT.dropStrength*(1+hv)); c.fk=1;
+    }
+    const S=STORM_SHOTS[c.shot];
+    let hT=S.rise?3+(S.h-3)*clamp01(c.shotT/14)*(2-clamp01(c.shotT/14)):S.h;
+    c.h+=(hT-c.h)*ema(dt,2);
+    c.yaw+=angTo(c.yaw,W.sdAz+c.side*(S.yaw+c.yo)+.06*Math.sin(T*.027+v.tt))*ema(dt,6);
+    // the lens tips up towards the shelf as it comes over
+    const pT=S.pitch+(c.shot==='lookup'?0:8*smoothstep(4000,-500,W.front)*(S.h<3?1:.5));
+    c.pitch+=(pT-c.pitch)*ema(dt,2.5);
+    const speed=((S.fwd||0)*(1+2*ten)+(S.side?2.5+9*W.drive:0)+.4)*(1-.4*calm)*(1-.35*hv)+c.push; c.push*=Math.exp(-dt/1.2);
+    const md=c.yaw+(S.side?c.side*Math.PI/2:0), dx=Math.sin(md)*speed*dt, dz=Math.cos(md)*speed*dt;
+    c.off[0]+=dx; c.off[1]+=dz;
+    // handheld on impacts (a spring kicked by strikes and drops), the thunder rumble and the sustained bass
+    c.sv+=(-60*c.sy-9*c.sv)*dt; c.sy+=c.sv*dt;
+    c.shk*=Math.exp(-dt/(.5+.5*hv)); c.fk*=Math.exp(-dt/1.2);
+    const rum=W.rumble*.004+FEAT.sus[0]*W.storm*.0009;
+    const n1=Math.sin(T*31.7)*.6+Math.sin(T*19.3+1.3)*.4, n2=Math.sin(T*27.1+2)*.6+Math.sin(T*41.9)*.4, n3=Math.sin(T*11.3+.4)*.5+Math.sin(T*7.1)*.5;
+    const gy=this.terAt(W,c.off[0],c.off[1]), y=gy+c.h+c.sy+rum*n3*3;
+    const pitch=c.pitch*Math.PI/180+c.shk*n1+rum*n2, roll=c.shk*n2*.7+rum*n1*.6+.01*Math.sin(T*.19+v.tt);
+    const fov=(S.fov*(1-.1*ten)-4*c.fk)*Math.PI/180, fl=1/Math.tan(fov/2);
+    const fx=Math.sin(c.yaw), fz=Math.cos(c.yaw), cp=Math.cos(pitch), Z=[fx*cp,Math.sin(pitch),fz*cp];
+    let X=[fz,0,-fx]; let Y=[X[1]*Z[2]-X[2]*Z[1],X[2]*Z[0]-X[0]*Z[2],X[0]*Z[1]-X[1]*Z[0]];
+    if(Y[1]<0){ X=X.map(v=>-v); Y=Y.map(v=>-v); }
+    const cr=Math.cos(roll), sr=Math.sin(roll), Xr=X.map((v,k)=>v*cr+Y[k]*sr), Yr=Y.map((v,k)=>v*cr-X[k]*sr);
+    if(st.prevCam && !st.cut) st.prevCam={...st.prevCam,P:[-dx,st.prevCam.P[1],-dz]};
+    st.cam={P:[0,y,0],X:Xr,Y:Yr,Z,fl};
+    if(v===cur) this.lastCam=c;
+    c.focus+=((c.shot==='low'?25:c.shot==='tele'?6000:600)-c.focus)*ema(dt,.8);
+    c.ap+=(((c.shot==='low'?1.4:.5)+.6*ten)*(1-.6*calm)-c.ap)*ema(dt,1);
+  },
+  beat(st){
+    const W=this.world(), c=st&&st.c; if(!c) return;
+    const k=Math.min(1,FEAT.trn[0]+.15), sec=INT.section, brk=INT.brk, hv=INT.heavy;
+    c.sv-=(.08+.25*W.drive)*k*(sec==='drop'?1:.4)*(1-INT.calm)*(1+hv);
+    // strong downbeats in a hard drop: heavy tracks get big close strikes, breakbeats smaller, farther ones
+    if(sec==='drop' && AE.beatCount%4===0 && W.drive>.45 && T-W.lastBolt>(hv>.5?3.2:brk>.5?5:8) && Math.random()<.3*(1-brk)+.6*hv+.12*brk)
+      this.strike(W,hv>.5?.5+Math.random()*.5:1.6+Math.random()*2,hv>.5?1:.55);
+    // cuts on the phrase grid in drops: every 2 bars for a breakbeat, every 4 for the rest, never too soon
+    const every=brk>.5?8:16, minT=brk>.5?2.6:hv>.5?6.5:5;
+    if(sec==='drop' && AE.beatCount%every===0 && c.shotT>minT){ this.newShot(c,'drop',true); st.cut=true; }
+  },
+  look(W,st){
+    const L=W.L, c=st.c, ten=INT.tension;
+    const warm=Math.max(-1,Math.min(1,W.brk*.6+INT.calm*.2-ten*.4-W.storm*.3));
+    const o=st.look||(st.look={});
+    Object.assign(o,{key:L.key, evc:L.evc-.35*ten-.4*W.storm+.35*W.brk+.25*W.punch, lmin:L.lmin, lmax:L.lmax, adaptUp:1.2, adaptDn:.7,
+      bloom:.06+.04*W.brk, grain:.022+.01*W.storm, vig:.5, ca:.0012,
+      sat:L.sat*(1-.2*W.storm+.12*W.brk), con:L.con*(1+.06*ten+.05*W.punch),
+      wb:[L.wb[0]*(1+.06*warm),L.wb[1],L.wb[2]*(1-.07*warm)], lift:L.lift, gamma:L.gamma, gain:L.gain,
+      focus:c.focus, aperture:c.ap, maxBlur:7, shutter:.5});
+    return o;
+  },
+  lutUniforms(p){ const W=this.world(); gl.uniform3fv(p.u('SUN'),W.sun); gl.uniform1f(p.u('SUNI'),W.suni); gl.uniform1f(p.u('HAZE'),W.haze); },
+  uniforms(pr,v,st){
+    const W=this.world(), L=W.L, c=st.c, x=c.off[0], z=c.off[1], TAU_=2*Math.PI;
+    const tph=st.tph||(st.tph=new Float32Array(6));
+    STORM_TER.forEach(([an,lw],i)=>{ tph[i]=((Math.sin(an)*x+Math.cos(an)*z)*TAU_/lw)%TAU_; });
+    gl.uniform1fv(pr.u('TPH'),tph);
+    const sd=[Math.sin(W.sdAz),Math.cos(W.sdAz)];
+    gl.uniform2f(pr.u('SD'),sd[0],sd[1]);
+    const gp=12288; gl.uniform2f(pr.u('GOFF'),(x%gp+gp)%gp,(z%gp+gp)%gp);
+    gl.uniform2f(pr.u('GPH'),W.gph[0]%7680,W.gph[1]%7680);
+    gl.uniform3fv(pr.u('SUN'),W.sun); gl.uniform3fv(pr.u('SUNT'),W.SUNT); gl.uniform3fv(pr.u('AMB'),W.AMB);
+    gl.uniform1f(pr.u('DISC'),800); gl.uniform1f(pr.u('MOON'),0); gl.uniform1f(pr.u('STARS'),0); gl.uniform1f(pr.u('HAZE'),W.haze);
+    gl.uniform1f(pr.u('FRONT'),W.front); gl.uniform1f(pr.u('AOFF'),(x*sd[1]-z*sd[0])%9e5);
+    gl.uniform1f(pr.u('YT'),W.yt); gl.uniform1f(pr.u('BASE'),W.base); gl.uniform1f(pr.u('SHH'),W.yt+1900+600*W.storm);
+    gl.uniform1f(pr.u('TOP'),10500); gl.uniform1f(pr.u('STRAIL'),W.strail); gl.uniform1f(pr.u('ANX'),16000); gl.uniform1f(pr.u('ANB'),7600-500*W.storm);
+    gl.uniform1f(pr.u('BOW'),2.5e-6); gl.uniform1f(pr.u('RPH'),W.rph); gl.uniform1f(pr.u('CTIME'),W.ctime); gl.uniform1f(pr.u('DENS'),1+.5*W.storm);
+    gl.uniform1f(pr.u('RAIN'),W.rain); gl.uniform1f(pr.u('RAINL'),W.rainL); gl.uniform1f(pr.u('RS0'),1400); gl.uniform1f(pr.u('RS1'),Math.min(W.strail-2500,17000));
+    gl.uniform1f(pr.u('SLANT'),.12+.45*W.wind); gl.uniform1f(pr.u('RFALL'),W.rfall%1e4);
+    gl.uniform1f(pr.u('WET'),clamp01(L.wet*(.5+.5*W.rain)+W.rainL*.3)); gl.uniform1f(pr.u('PUD'),clamp01(L.wet*.7+W.rainL*.4));
+    gl.uniform1f(pr.u('FOGD'),L.fog*(1+W.brk*1.5+.5*INT.calm)); gl.uniform1f(pr.u('FOGH'),22+30*W.brk);
+    gl.uniform1f(pr.u('GUST'),W.wind); gl.uniform1f(pr.u('SPARK'),clamp01(FEAT.sus[2]*.8+FEAT.trn[2]*.8)); gl.uniform1f(pr.u('TIDE'),W.tide%1e3);
+    gl.uniform4f(pr.u('FLASH'),W.fpos[0]-x,W.fpos[1],W.fpos[2]-z,W.flash); gl.uniform1f(pr.u('FLR'),W.flr);
+    const ba=st.ba||(st.ba=new Float32Array(96)), bb=st.bb||(st.bb=new Float32Array(96));
+    ba.fill(0); bb.fill(0);
+    if(W.bolt){ W.bolt.segs.forEach(([a,b,I],i)=>{ ba.set([a[0]-x,a[1],a[2]-z,I*W.bolt.size],i*4); bb.set([b[0]-x,b[1],b[2]-z,0],i*4); });
+      gl.uniform3f(pr.u('BGND'),W.bolt.g[0]-x,W.bolt.g[1],W.bolt.g[2]-z); }
+    gl.uniform4fv(pr.u('BA'),ba); gl.uniform4fv(pr.u('BB'),bb); gl.uniform1f(pr.u('BOLT'),W.boltI);
+  },
+  stats(){ const W=this.w; if(!W) return ''; const pc=v=>Math.round(v*100)+'%';
+    return '<br>front '+(W.front/1000).toFixed(1)+' km · rain '+pc(W.rain)+' · wind '+pc(W.wind)+' · style '+(INT.brk>.5?'breakbeat':INT.heavy>.5?'heavy':'—'); }
+};
+const CINE_DIRS={ocean:OceanDir, storm:StormDir};
 
 /* =========================================================================
    PRESETS: saved settings + captured looks (scene + variation + colours)
@@ -4536,10 +6723,11 @@ let hudT=0, perfT=0, statT=0, last=performance.now(), T=0, flash=0, pp=0, blackL
 function drawScene(v, target, tt){
   if(SCENES[v.scene] && SCENES[v.scene].cine) return drawCine(v,target,tt);
   const pr=sceneProg(v.scene) || sceneProg(0);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,target.f); gl.viewport(0,0,W,Hh);
+  const fm=filmFor(v), rw=fm?fm.t.w:W, rh=fm?fm.t.h:Hh;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fm?fm.t.S.f:target.f); gl.viewport(0,0,rw,rh);
   gl.useProgram(pr.p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,specTex); gl.uniform1i(pr.u('S'),0);
-  gl.uniform2f(pr.u('R'),W,Hh);
+  gl.uniform2f(pr.u('R'),rw,rh);
   gl.uniform1f(pr.u('T'),T); gl.uniform1f(pr.u('TT'),tt+v.tt);
   const ra=PV.react/50;   // React scales what the scene sees of the music, not the analysis
   gl.uniform1f(pr.u('B'),AE.bass*ra); gl.uniform1f(pr.u('M'),AE.mid*ra); gl.uniform1f(pr.u('H'),AE.high*ra);
@@ -4547,11 +6735,12 @@ function drawScene(v, target, tt){
   gl.uniform1f(pr.u('BC'),AE.beatCount); gl.uniform1f(pr.u('BP'),AE.beatCount+Math.min(AE.sinceBeat/(60/(AE.bpm||120)),.999)); gl.uniform1f(pr.u('BT'),Math.min(AE.sinceBeat,10));
   gl.uniform1f(pr.u('MI'),symN(PV.sym)?0:v.MI); gl.uniform4fv(pr.u('P'),v.P);
   intentUniforms(pr);   // the Symmetry effect replaces a variation's own mirror
+  gl.uniform1f(pr.u('FQ'),fm?fm.ti:-1);
   const sv=SCENES[v.scene]&&SCENES[v.scene].video;
   // the scene on screen uses the live (modulated, eased) values; a fading-out scene or the layer uses its own settings
   const own=v===cur, pv=k=>own?PV[k]:+cfg(k,SCENES[v.scene].name);
   // Complexity: wider view, more of the pattern; on a clip it is Zoom (up = closer, down = mirrored around the edges)
-  gl.uniform1f(pr.u('ZM'),Math.pow(2,(sv?50-pv('cplx'):PV.cplx-50)/50*.85));
+  gl.uniform1f(pr.u('ZM'),Math.pow(2,(sv?50-pv('cplx'):PV.cplx-50)/50*.85)*(fm?FILM.punch:1));
   if(sv){
     uploadClip(sv);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,sv.tex||blackTex);
@@ -4562,6 +6751,59 @@ function drawScene(v, target, tt){
   gl.uniform1f(pr.u('PGM'),palM); gl.uniform1f(pr.u('PGN'),palN);
   gl.uniform3fv(pr.u('PG0'),palGc[0]); gl.uniform3fv(pr.u('PG1'),palGc[1]); gl.uniform3fv(pr.u('PG2'),palGc[2]); gl.uniform3fv(pr.u('PG3'),palGc[3]);
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  if(fm) filmFinish(fm,target);
+}
+/* =========================================================================
+   FILM LOOK for the graphic scenes (Setup → Classic look turns it off and restores the original rendering exactly).
+   The quality tier (Setup → Cinematic, Auto by default) sets supersampling and bloom, so phones on Low pay for one
+   extra pass. The music's intent shapes the finish gently: tension lifts exposure and contrast a touch, calm softens
+   saturation, a drop's impact punches the lens in and eases back.
+   ========================================================================= */
+const FILM={t:null, key:'', punch:1, pv:0, expo:1, sat:1};
+function filmOn(){ return !settings.classic && CINE.hdr; }
+function filmFor(v){
+  const s=SCENES[v.scene];
+  if(!filmOn() || !s || s.video || s.cine) return null;
+  const ti=cineTierPick(), q=CQ[ti];
+  if(!cinePass('film',ti,false) || (q.fbloom && !(cinePass('fbr',ti,false)&&cinePass('down',ti,false)&&cinePass('up',ti,false)))) return null;
+  CINE.lastUse=T; CINE.shown=ti;
+  const ss=Math.max(1,Math.min(q.ss,Math.sqrt(8.3e6/(W*Hh)),4096/Math.max(W,Hh))), w=Math.round(W*ss), h=Math.round(Hh*ss), key=w+'x'+h+':'+q.fbloom;
+  if(FILM.key!==key){
+    if(FILM.t){ const t=FILM.t; [t.S,...t.b,...t.u].forEach(freeTarget); }
+    const t={w,h,S:cineTex(w,h,true),b:[],u:[]};
+    if(q.fbloom){ let bw=W, bh=Hh; for(let k=0;k<4;k++){ bw=Math.max(2,bw>>1); bh=Math.max(2,bh>>1); t.b.push(cineTex(bw,bh,true)); } for(let k=0;k<3;k++) t.u.push(cineTex(t.b[k].w,t.b[k].h,true)); }
+    FILM.t=t; FILM.key=key;
+  }
+  return {t:FILM.t, ti, q, ss:w/W};
+}
+function filmFinish(fm,target){
+  const t=fm.t, ti=fm.ti; let bl=blackTex, p;
+  if(fm.q.fbloom){
+    p=cineUse('fbr',ti); cineBind(p,'S',0,t.S.t); gl.uniform2f(p.u('RS'),t.w,t.h); cineRun(p,t.b[0]);
+    p=cineUse('down',ti); for(let k=1;k<4;k++){ cineBind(p,'S',0,t.b[k-1].t); gl.uniform2f(p.u('RS'),t.b[k-1].w,t.b[k-1].h); cineRun(p,t.b[k]); }
+    p=cineUse('up',ti); let src=t.b[3];
+    for(let k=2;k>=0;k--){ cineBind(p,'S',0,src.t); cineBind(p,'Bs',1,t.b[k].t); gl.uniform2f(p.u('RS'),src.w,src.h); cineRun(p,t.u[k]); src=t.u[k]; }
+    bl=t.u[0].t;
+  }
+  p=cineUse('film',ti); cineBind(p,'S',0,t.S.t); cineBind(p,'BL',1,bl);
+  gl.uniform2f(p.u('R'),W,Hh); gl.uniform2f(p.u('RS'),t.w,t.h); gl.uniform1f(p.u('SS'),fm.ss); gl.uniform1f(p.u('FRAME'),frameNo);
+  gl.uniform1f(p.u('BLI'),fm.q.fbloom?.12:0); gl.uniform1f(p.u('GRAIN'),.014); gl.uniform1f(p.u('VIG'),.28); gl.uniform1f(p.u('CA'),settings.chroma?.0009:0);
+  gl.uniform1f(p.u('EXPO'),FILM.expo); gl.uniform1f(p.u('SATF'),FILM.sat);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,target.f); gl.viewport(0,0,W,Hh); gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.activeTexture(gl.TEXTURE0);
+}
+// eased once a frame: no jumps, no jitter
+function filmStep(dt){
+  // a damped spring, integrated in small steps so a long frame (tab switch, hitch) can't make it blow up
+  dt=Math.max(0,dt);
+  const n=Math.min(30,Math.ceil(Math.min(dt,.5)/(1/120))), h=Math.min(dt,.5)/Math.max(1,n);
+  for(let i=0;i<n;i++){ FILM.pv+=(-90*(FILM.punch-1)-11*FILM.pv)*h; FILM.punch+=FILM.pv*h; }
+  if(!isFinite(FILM.pv)||!isFinite(FILM.punch)){ FILM.pv=0; FILM.punch=1; }
+  if(INT.dropFired) FILM.pv-=.55*INT.dropStrength;
+  else if(INT.impact>.25 && FEAT.onset && FEAT.trn[0]>.6 && INT.section==='drop') FILM.pv-=.06*INT.impact;
+  FILM.punch=Math.max(.85,Math.min(1.08,FILM.punch));
+  FILM.expo+=((1+.1*INT.tension-.06*INT.calm)-FILM.expo)*ema(dt,.8);
+  FILM.sat+=((1-.12*INT.calm+.04*INT.tension)-FILM.sat)*ema(dt,1.5);
 }
 let TTacc=0, frameNo=0, fpsN=0, fpsT=0, renderFps=0;
 function frame(now){
@@ -4586,7 +6828,7 @@ function frame(now){
   else { for(let k=0;k<4;k++) for(let c=0;c<3;c++) palGc[k][c]+=(tp.grad[k][c]-palGc[k][c])*gk; palM+=(1-palM)*gk; palN=tp.n; }
 
   syncVideos(dt);
-  cineAutoStep(dt); if(frameNo%120===0) cineSweep();
+  cineAutoStep(dt); filmStep(dt); if(frameNo%120===0) cineSweep();
   const cineNow=isCine(cur.scene);
   gl.bindBuffer(gl.ARRAY_BUFFER,quad);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,specTex);
@@ -5482,7 +7724,9 @@ panesEl.addEventListener('dblclick',e=>{ if(midi.learning) return; const r=e.tar
 const isCine=i=>!!(SCENES[i]&&SCENES[i].cine);
 function renderCineBox(){
   const on=isCine(cur.scene); $('#cineBox').hidden=!on; panelEl.classList.toggle('is-cine',on);
-  if(on) $('#look').value=cfg('look');
+  if(on){ const d=CINE_DIRS[SCENES[cur.scene].cine], sel=$('#look');
+    if(sel.dataset.set!==d.looks.join()){ sel.dataset.set=d.looks.join(); sel.innerHTML=d.looks.map(k=>'<option value="'+k+'">'+esc(LOOK_NAMES[k])+'</option>').join(''); }
+    const k=cfg('look'); sel.value=d.looks.includes(k)?k:d.looks[0]; $('#cineHint').textContent=d.hint; }
 }
 $('#look').onchange=e=>{ setP('look',e.target.value); updateTitle(); toast(esc(LOOK_NAMES[e.target.value]||''),'light'); };
 const CQ_OPTS=['auto','0','1','2','3'];
@@ -5493,10 +7737,10 @@ function renderCineStats(){
   const tier=shown&&CINE.shown!==undefined?CQ[CINE.shown]:null, t=CINE.t;
   fo.textContent=Math.round(renderFps)+' fps'+(tier?' · '+tier.name+(settings.cineQ==='auto'?' (auto)':'')+(t?' · '+t.w+'×'+t.h:'')+(CINE.hdr?'':' · 8-bit'):'');
   if(!$('#cineBox').hidden){
-    const W=OceanDir.w, pc=v=>Math.round(v*100)+'%';
+    const d=CINE_DIRS[SCENES[cur.scene].cine], pc=v=>Math.round(v*100)+'%';
     $('#cineInt').innerHTML='<b>'+SEC_LABEL[INT.section]+'</b>'+(INT.toDrop>0&&INT.toDrop<60?' · drop in '+INT.toDrop.toFixed(1)+' s':'')
       +'<br>tension '+pc(INT.tension)+' · impact '+pc(INT.impact)+' · calm '+pc(INT.calm)+' · motion '+pc(INT.motion)
-      +(W?'<br>storm '+pc(W.storm)+' · swell '+W.swell.toFixed(1)+' m · chop '+W.chop.toFixed(2)+' m · drive '+pc(W.drive):'');
+      +(d?d.stats():'');
   }
 }
 
@@ -5556,7 +7800,7 @@ function updateTitle(){
   const key=s.name+'|'+cat+'|'+palNow.name+'|'+!!sceneParams[s.name]+'|'+li;
   if(key===titleKey) return; titleKey=key;
   $('#phName').textContent=s.name;
-  $('#phSub').innerHTML=esc(cat)+' · '+esc(s.cine?LOOK_NAMES[cfg('look')]:palNow.name)+(sceneParams[s.name]?' · <b>own settings</b>':'')+(li>=0?' · layer: '+esc(SCENES[li].name):'');
+  $('#phSub').innerHTML=esc(cat)+' · '+esc(s.cine?LOOK_NAMES[CINE_DIRS[s.cine].looks.includes(cfg('look'))?cfg('look'):CINE_DIRS[s.cine].looks[0]]:palNow.name)+(sceneParams[s.name]?' · <b>own settings</b>':'')+(li>=0?' · layer: '+esc(SCENES[li].name):'');
 }
 
 /* This scene / All scenes */
@@ -5983,6 +8227,8 @@ function setPerf(on){
   if($('#start').style.display==='none'){ showUI(); toast(settings.perf?'Performance bar':'Full panel', settings.perf?'press P for the full panel':''); }
 }
 $('#perfBtn').onclick=()=>setPerf(!settings.perf);
+$('#classicBtn').classList.toggle('on',!!settings.classic);
+$('#classicBtn').onclick=()=>{ settings.classic=!settings.classic; save(); $('#classicBtn').classList.toggle('on',settings.classic); toast(settings.classic?'Classic look':'Film look',settings.classic?'original rendering':'highlight roll-off, bloom, grain'); };
 $('#perfExit').onclick=()=>setPerf(false);
 $('#perf').addEventListener('click',e=>{ const b=e.target.closest('[data-for]'); if(b){ $('#'+b.dataset.for).click(); updatePerf(); } });
 document.body.classList.toggle('perf',!!settings.perf); $('#perfBtn').classList.toggle('on',!!settings.perf);
@@ -6305,7 +8551,7 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches && !settings.strobe) $
   st.addEventListener('focusin',e=>{ if(e.target.matches(':focus-visible')) done(); });
   addEventListener('keydown',done,{once:true}); }
 requestAnimationFrame(frame);
-window.VJ={AE,SCENES,INT,FEAT,SECT,TRACK,CINE,CQ,OceanDir,drawCine,cineProg,SDEF,switchTo,next,settings,progCache,PV,cfg,media,clipRoles,copyQ,store,autoBars,get queued(){return queued;},get dropPick(){return dropPick;},get layerV(){return layerV;},get videoProg(){return videoProg;},get cur(){return cur;},get palNow(){return palNow;},get sceneParams(){return sceneParams;},visibleScenes,enabledScenes}; // handy for debugging in the console
+window.VJ={palList,AE,SCENES,INT,FEAT,SECT,TRACK,CINE,CQ,FILM,OceanDir,StormDir,drawCine,cineProg,SDEF,switchTo,next,settings,progCache,PV,cfg,media,clipRoles,copyQ,store,autoBars,get queued(){return queued;},get T(){return T;},get dropPick(){return dropPick;},get layerV(){return layerV;},get videoProg(){return videoProg;},get cur(){return cur;},get palNow(){return palNow;},get sceneParams(){return sceneParams;},visibleScenes,enabledScenes}; // handy for debugging in the console
 </script>
 </body>
 </html>
